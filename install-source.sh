@@ -51,6 +51,9 @@ else
   (( SYSTEM_GO_MAJOR > 1 || (SYSTEM_GO_MAJOR == 1 && SYSTEM_GO_MINOR >= 23) )) || fail "Go 1.23 or newer is required; found ${SYSTEM_GO_VERSION}"
 fi
 export GOPATH="$WORK/gopath" GOCACHE="$WORK/gocache" GOTOOLCHAIN=local CGO_ENABLED=0
+# Some hosts return 403 from proxy.golang.org. Go's pipe separator retries the
+# next source on any HTTP error, including 403; checksums remain verified by Go.
+export GOPROXY="https://proxy.golang.org|https://proxy.golang.com.cn|https://goproxy.cn|direct"
 
 printf 'Fetching SOPR TUN source (%s)…\n' "$BRANCH"
 git clone --quiet --depth=1 --branch "$BRANCH" "https://github.com/${REPO}.git" "$WORK/source"
