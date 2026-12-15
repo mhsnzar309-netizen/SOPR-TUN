@@ -35,7 +35,7 @@ cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
 
 printf 'Downloading Go %s for %s…\n' "$GO_VERSION" "$ARCH"
-curl -fLsS --retry 3 "https://go.dev/dl/go${GO_VERSION}.linux-${GOARCH}.tar.gz" -o "$WORK/go.tar.gz"
+curl -fLsS --retry 3 "https://dl.google.com/go/go${GO_VERSION}.linux-${GOARCH}.tar.gz" -o "$WORK/go.tar.gz"
 printf '%s  %s\n' "$GO_SHA" "$WORK/go.tar.gz" | sha256sum -c - || fail "Go checksum mismatch"
 mkdir "$WORK/toolchain"
 tar -xzf "$WORK/go.tar.gz" -C "$WORK/toolchain"
