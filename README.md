@@ -61,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/feature
 curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/feature/quic-stream-tunnel/install-source.sh | sudo bash -s -- --with-xui
 ```
 
-نصاب ابزار build و Go 1.25.1 را دریافت و checksum را بررسی می‌کند؛ اگر دانلود Go در دسترس نباشد، بستهٔ Go سیستم را نصب می‌کند و حداقل نسخهٔ 1.23 را می‌سنجد. سپس کد شاخه را می‌سازد و نصب می‌کند. برای سرور مقصد بدون پنل وب، `--no-panel` را به دستور اضافه کنید.
+نصاب ابزار build و Go 1.25.1 را دریافت و checksum را بررسی می‌کند؛ اگر دانلود Go در دسترس نباشد، بستهٔ Go سیستم را نصب می‌کند و حداقل نسخهٔ 1.23 را می‌سنجد. دریافت ماژول‌ها از چند proxy با fallback انجام می‌شود و کامپایل تک‌پردازه‌ای است تا RAM کمتری مصرف کند. سپس کد شاخه را می‌سازد و نصب می‌کند. برای سرور مقصد بدون پنل وب، `--no-panel` را به دستور اضافه کنید.
 
 ### ساخت دستی
 

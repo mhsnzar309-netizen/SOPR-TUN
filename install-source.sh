@@ -59,8 +59,8 @@ printf 'Fetching SOPR TUN source (%s)…\n' "$BRANCH"
 git clone --quiet --depth=1 --branch "$BRANCH" "https://github.com/${REPO}.git" "$WORK/source"
 
 BINARY="$WORK/sopr-tun-linux-$ARCH"
-printf 'Building SOPR TUN %s…\n' "$BUILD_VERSION"
-(cd "$WORK/source" && go build -trimpath -ldflags "-s -w -X neotunnel/internal/version.Version=${BUILD_VERSION}" -o "$BINARY" ./cmd/neotunnel)
+printf 'Building SOPR TUN %s with one worker to limit memory…\n' "$BUILD_VERSION"
+(cd "$WORK/source" && GOMAXPROCS=1 GOGC=50 go build -p 1 -trimpath -ldflags "-s -w -X neotunnel/internal/version.Version=${BUILD_VERSION}" -o "$BINARY" ./cmd/neotunnel)
 (cd "$WORK" && sha256sum "$(basename "$BINARY")" > SHA256SUMS)
 
 printf 'Installing SOPR TUN…\n'
