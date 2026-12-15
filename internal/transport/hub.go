@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/quic-go/quic-go"
 	"github.com/xtaci/smux"
 
 	"neotunnel/internal/config"
@@ -39,10 +40,11 @@ type Hub struct {
 	certErr  error
 
 	BadHandshakes atomic.Uint64 // sessions that failed to authenticate
+	quic          map[uint16]*quic.Listener
 }
 
 func NewHub() *Hub {
-	return &Hub{groups: map[string]*group{}, ctrs: map[string]*Counters{}, lims: map[string]*limiter{}, bench: map[string]*group{}}
+	return &Hub{groups: map[string]*group{}, ctrs: map[string]*Counters{}, lims: map[string]*limiter{}, bench: map[string]*group{}, quic: map[uint16]*quic.Listener{}}
 }
 
 // SetHandler sets what carries the relay streams the far ends open.
@@ -85,11 +87,14 @@ func (h *Hub) Sync(specs []Spec) []error {
 			delete(h.groups, name)
 		}
 	}
+	if err := h.syncQUICListenersLocked(); err != nil {
+		errs = append(errs, err)
+	}
 	return errs
 }
 
 func check(s Spec) error {
-	if s.Kind != config.KindStreamTCP && s.Kind != config.KindStreamTLS {
+	if s.Kind != config.KindStreamTCP && s.Kind != config.KindStreamTLS && s.Kind != config.KindStreamQUIC {
 		return fmt.Errorf("unknown connection tunnel kind %q", s.Kind)
 	}
 	if s.Dial && !s.Remote.IsValid() {
@@ -97,6 +102,9 @@ func check(s Spec) error {
 	}
 	if len(s.PortList()) == 0 {
 		return errors.New("the tunnel has no port")
+	}
+	if s.Kind == config.KindStreamQUIC && s.Cipher != "" {
+		return errors.New("QUIC connection tunnels use TLS encryption")
 	}
 	return tcptun.ValidCipher(s.Cipher)
 }
@@ -122,8 +130,13 @@ func (h *Hub) StartBench(s Spec) error {
 	h.StopBench([]string{s.Name})
 	h.mu.Lock()
 	h.bench[s.Name] = newGroup(h, s, &Counters{}, &limiter{})
+	err := h.syncQUICListenersLocked()
+	if err != nil {
+		delete(h.bench, s.Name)
+		h.syncQUICListenersLocked()
+	}
 	h.mu.Unlock()
-	return nil
+	return err
 }
 
 // StopBench ends the temporary tunnels of these names.
@@ -136,6 +149,7 @@ func (h *Hub) StopBench(names []string) {
 			delete(h.bench, n)
 		}
 	}
+	h.syncQUICListenersLocked()
 	h.mu.Unlock()
 	for _, g := range stop {
 		g.close()
@@ -211,7 +225,25 @@ func (h *Hub) ListenPorts() []uint16 {
 	defer h.mu.Unlock()
 	var out []uint16
 	for _, g := range h.all() {
-		if g.spec.Dial {
+		if g.spec.Dial || g.spec.Kind == config.KindStreamQUIC {
+			continue
+		}
+		for _, p := range g.spec.PortList() {
+			if !slices.Contains(out, p) {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+// UDPListenPorts are the UDP ports needed by listening QUIC connection tunnels.
+func (h *Hub) UDPListenPorts() []uint16 {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []uint16
+	for _, g := range h.all() {
+		if g.spec.Dial || g.spec.Kind != config.KindStreamQUIC {
 			continue
 		}
 		for _, p := range g.spec.PortList() {
@@ -261,7 +293,7 @@ func (h *Hub) listening(tunnel string, from netip.Addr) (*group, bool) {
 // a stream-tcp tunnel.
 func (h *Hub) ServePlain(c *net.TCPConn) {
 	m := newMeter(c)
-	if !h.accept(m, m, c, nil, false) {
+	if !h.accept(m, m, c, nil, config.KindStreamTCP) {
 		c.Close()
 	}
 }
@@ -298,31 +330,29 @@ func (h *Hub) ServeTLS(c *net.TCPConn, first []byte) {
 	br.Discard(3)
 	// br may hold more than the preamble (the handshake's first message):
 	// everything after reads through it.
-	if !h.accept(&buffered{Conn: tc, r: br}, m, c, ekm, true) {
+	if !h.accept(&buffered{Conn: tc, r: br}, m, c, ekm, config.KindStreamTLS) {
 		tc.Close()
 	}
 }
 
 // accept authenticates a session on conn (its "NTS" read) and adds it to
-// its tunnel. m counts the socket; raw is the TCP connection under it.
-func (h *Hub) accept(conn net.Conn, m *meter, raw *net.TCPConn, ekm []byte, isTLS bool) bool {
+// its tunnel. m counts the socket; raw provides its remote address and, for
+// TCP sessions, the socket tuning hook.
+func (h *Hub) accept(conn net.Conn, m *meter, raw net.Conn, ekm []byte, wireKind config.Kind) bool {
 	conn.SetDeadline(time.Now().Add(handshakeTimeout))
 	tunnel, cipher, err := readPreamble(conn)
 	if err != nil {
 		h.BadHandshakes.Add(1)
 		return false
 	}
-	var from netip.Addr
-	if a, ok := raw.RemoteAddr().(*net.TCPAddr); ok {
-		from = a.AddrPort().Addr().Unmap()
-	}
+	from := quicRemoteIP(raw.RemoteAddr())
 	g, ok := h.listening(tunnel, from)
 	if !ok {
 		h.BadHandshakes.Add(1)
 		return false
 	}
 	s := g.spec
-	if (s.Kind == config.KindStreamTLS) != isTLS || (!isTLS && cipher != s.Cipher) || (isTLS && cipher != "") {
+	if s.Kind != wireKind || (wireKind == config.KindStreamTCP && cipher != s.Cipher) || (wireKind != config.KindStreamTCP && cipher != "") {
 		h.BadHandshakes.Add(1)
 		return false
 	}
@@ -336,16 +366,37 @@ func (h *Hub) accept(conn net.Conn, m *meter, raw *net.TCPConn, ekm []byte, isTL
 		return false
 	}
 	conn.SetDeadline(time.Time{})
-	tcptun.Tune(raw, notSentLowat)
+	if tcp, ok := raw.(*net.TCPConn); ok {
+		tcptun.Tune(tcp, notSentLowat)
+	}
 	m.attach(g.ctr, g.lim)
+	if wireKind == config.KindStreamQUIC {
+		c, ok := raw.(*quicStreamConn)
+		if !ok {
+			return false
+		}
+		c.closeConn = false
+		if err := c.CloseWrite(); err != nil {
+			c.conn.CloseWithError(0, "authentication stream failed")
+			return false
+		}
+		ss := &quicTunnelSession{conn: c.conn, ctr: g.ctr, lim: g.lim}
+		g.add(ss)
+		go func() {
+			g.serve(ss)
+			g.remove(ss)
+		}()
+		return true
+	}
 	ss, err := smux.Server(sc, smuxConfig())
 	if err != nil {
 		return false
 	}
-	g.add(ss)
+	session := &smuxTunnelSession{Session: ss}
+	g.add(session)
 	go func() {
-		g.serve(ss)
-		g.remove(ss)
+		g.serve(session)
+		g.remove(session)
 	}()
 	return true
 }

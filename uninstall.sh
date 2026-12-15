@@ -2,7 +2,7 @@
 # Removes NeoTunnel completely: service, tunnels, forwarding rules, kernel
 # tuning, configuration and the program.
 #
-#   curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/uninstall.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/main/uninstall.sh | sudo bash
 #
 # Add "-s -- --keep-config" to keep /etc/neotunnel (keys, tunnels, panel).
 # Add "-s -- --instance NAME" to remove only the named instance NAME

@@ -176,7 +176,9 @@
     tlsmux: { t: "TLS + mux", d: "همان TCP + mux، داخل TLS 1.3. جلسه با رمز مشترک تانل احراز هویت می‌شود و کلیدهایش به همان اتصال TLS گره خورده است؛ کسی که رمز تانل را ندارد فقط یک وب‌سرور می‌بیند.", layer: "۴ (اتصال)", carry: "اتصال‌های TCP کاربران", over: 30, crypt: "TLS 1.3", mt: "خیر؛ دو طرف SOPR TUN", best: "مثل TCP + mux، وقتی ترافیک باید رمزدار و شبیه HTTPS باشد", stream: true },
   });
   PROTO["stream-tcp"] = PROTO.tcpmux; PROTO["stream-tls"] = PROTO.tlsmux;
-  const STREAM_KINDS = ["stream-tcp", "stream-tls"];
+  PROTO.quicmux = { t: "QUIC + mux", d: "تانل اتصال روی UDP/QUIC: اتصال‌های TCP کاربران هرکدام stream جدا دارند، TLS 1.3 در خود QUIC رمزنگاری می‌کند و افت یک جریان همهٔ جریان‌ها را پشت TCP مشترک نگه نمی‌دارد. آدرس داخلی یا اینترفیس IP ندارد؛ برای فوروارد TCP بین دو سرور SOPR TUN است و UDP باید در هر دو سمت باز باشد.", layer: "۴ (اتصال)", carry: "اتصال‌های TCP کاربران", over: 30, crypt: "TLS 1.3 در QUIC", mt: "خیر؛ دو طرف SOPR TUN با پشتیبانی QUIC", best: "فوروارد TCP روی مسیر UDP، مخصوصاً مسیرهای با افت بسته", stream: true };
+  PROTO["stream-quic"] = PROTO.quicmux;
+  const STREAM_KINDS = ["stream-tcp", "stream-tls", "stream-quic"];
   const isStreamMode = (mode) => !!(S.ov.modes.find((m) => m.name === mode) || {}).stream;
   const MODES_FWD = {
     nat: ["NAT", "سرویس مقصد آدرس داخلی تانل را می‌بیند. ساده و سازگار با همه‌چیز."],
@@ -231,7 +233,7 @@
     ["direct", "مسیر مستقیم"], ["6to4", "6to4"], ["6to4-udp", "6to4 روی UDP"], ["6to4-gre", "6to4 + GRE6"],
     ["ipip", "IPIP"], ["gre", "GRE"], ["gretap", "GRETAP"], ["vxlan", "VXLAN"], ["geneve", "GENEVE"],
     ["wireguard", "WireGuard"], ["l2tpv3", "L2TPv3"], ["l2tpv3-udp", "L2TPv3 روی UDP"], ["tcp", "TCP"],
-    ["tcpmux", "TCP + mux"], ["tlsmux", "TLS + mux"],
+    ["tcpmux", "TCP + mux"], ["tlsmux", "TLS + mux"], ["quicmux", "QUIC + mux"],
   ];
   // A connection tunnel's direction, by its own name: Direct (this server
   // connects out, the far one listens) or Reverse (the far one connects in,
@@ -1419,7 +1421,7 @@
     return html`<article class="tcard ${open ? "open" : ""} ${off ? "off" : ""}" data-key="tc-${t.name}">
       <button class="tc-main" data-act="toggle-tunnel" data-name="${t.name}" aria-expanded="${open}">
         <div class="tc-top"><span class="state"><i class="dot ${busy ? "busy" : st}"></i>${busy ? "در حال ری‌استارت…" : label}</span>${ping ? html`<span class="faint small ltr">${ping}</span>` : ""}</div>
-        <div class="tc-name"><b>${tname(t)}</b><span>${kindTitle(t)}${t.stream ? ` · TCP ${t.stream.ports.join("، ")}` : t.base_port ? ` · ${t.kind === "tcp" ? "TCP" : "UDP"} ${t.base_port}` : ""}</span></div>
+        <div class="tc-name"><b>${tname(t)}</b><span>${kindTitle(t)}${t.stream ? ` · ${t.kind === "stream-quic" ? "UDP" : "TCP"} ${t.stream.ports.join("، ")}` : t.base_port ? ` · ${t.kind === "tcp" ? "TCP" : "UDP"} ${t.base_port}` : ""}</span></div>
         <div class="tc-dest">${I.server(14)} ${pname(t.peer) || "دستگاه دیگر"} <span class="ltr faint">${t.far_ip}</span></div>
         <div class="tc-rates"><div><span class="faint small">دانلود</span><b class="ltr" data-live="rx:${t.name}">${unitSmall(fmtRate(r.rx))}</b></div><div><span class="faint small">آپلود</span><b class="ltr" data-live="tx:${t.name}">${unitSmall(fmtRate(r.tx))}</b></div><div><span class="faint small">امروز</span><b class="ltr" data-live="today:${t.name}">${unitSmall(fmtBytes(t.today.rx + t.today.tx))}</b></div></div>
         ${off ? "" : pingTrend(pings && Object.assign({ name: t.name }, pings))}
@@ -1755,17 +1757,17 @@
     }
   }
 
-  // A connection tunnel's own settings: who listens, its first port (the
-  // two fallback ports stay), the TLS server name and how many sessions.
+  // A connection tunnel's own settings: who listens, its port, TLS server
+  // name and session count.
   function streamSettings(t, st) {
-    const path = `tset.${t.name}`, far = pname(t.peer) || t.peer;
+    const path = `tset.${t.name}`, far = pname(t.peer) || t.peer, quic = t.kind === "stream-quic", proto = quic ? "UDP" : "TCP";
     return html`<div class="field"><span class="lbl">جهت اتصال</span><div class="seg" role="radiogroup">
         <button type="button" role="radio" aria-checked="${!st.reverse}" class="${!st.reverse ? "on" : ""}" data-act="set" data-path="${path}.reverse" data-value="">${dirName(false)}</button>
         <button type="button" role="radio" aria-checked="${!!st.reverse}" class="${st.reverse ? "on" : ""}" data-act="set" data-path="${path}.reverse" data-value="1">${dirName(true)}</button></div>
         <span class="help">${st.reverse ? `${far} به این سرور وصل می‌شود، مثل FRP؛ این سرور پورت‌ها را باز می‌کند.` : `این سرور به ${far} وصل می‌شود؛ ${far} پورت‌ها را باز می‌کند.`} تغییرش اول جلسه‌های تازه را بالا می‌آورد و بعد قبلی‌ها را می‌بندد.</span></div>
-      <div class="field"><label>پورت اول (TCP)</label><div class="pf"><input class="input ltr" type="number" min="1" max="65535" data-bind="${path}.port" value="${st.port || ""}" style="max-width:220px"><button type="button" class="btn sm" data-act="random-port" data-path="${path}.port" data-proto="tcp">${I.dice(14)} تصادفی</button></div>
-        <span class="help">بعد از این، ${t.stream.ports.slice(1).join(" و ") || "پورت‌های پشتیبان"} امتحان می‌شوند.</span></div>
-      ${t.kind === "stream-tls" ? html`<div class="field"><label>نام سرور TLS (SNI)</label><input class="input ltr" data-bind="${path}.sni" value="${st.sni || ""}" placeholder="خالی = بدون SNI" style="max-width:320px"></div>` : ""}
+      <div class="field"><label>پورت ${proto} تانل</label><div class="pf"><input class="input ltr" type="number" min="1" max="65535" data-bind="${path}.port" value="${st.port || ""}" style="max-width:220px"><button type="button" class="btn sm" data-act="random-port" data-path="${path}.port" data-proto="${proto.toLowerCase()}">${I.dice(14)} تصادفی</button></div>
+        <span class="help">${quic ? "این پورت UDP برای نشست QUIC است؛ UDP باید در هر دو سمت باز باشد." : `بعد از این، ${t.stream.ports.slice(1).join(" و ") || "پورت‌های پشتیبان"} امتحان می‌شوند.`}</span></div>
+      ${t.kind === "stream-tls" || quic ? html`<div class="field"><label>نام سرور TLS (SNI، اختیاری)</label><input class="input ltr" data-bind="${path}.sni" value="${st.sni || ""}" placeholder="خالی = بدون SNI" style="max-width:320px"></div>` : ""}
       <div class="field"><label>تعداد جلسه‌های هم‌زمان</label><input class="input ltr" type="number" min="1" max="16" data-bind="${path}.conns" value="${st.conns || ""}" placeholder="خودکار (${t.stream.want})" style="max-width:220px"></div>`;
   }
 
@@ -1808,7 +1810,7 @@
           ${t.here4 ? html`<dt>IPv4 این طرف ⇄ آن طرف</dt><dd class="ltr">${t.here4.split("/")[0]} ⇄ ${t.there4}</dd>` : ""}
           ${t.here6 ? html`<dt>IPv6</dt><dd class="ltr small">${t.here6.split("/")[0]} ⇄ ${t.there6}</dd>` : ""}
           ${t.stream ? html`<dt>جهت</dt><dd>${dirName(t.settings && t.settings.reverse)}: ${t.stream.listens ? "این سرور گوش می‌دهد و سرور مقابل وصل می‌شود" : "این سرور به سرور مقابل وصل می‌شود"}</dd>
-          <dt>پورت‌ها (به ترتیب امتحان)</dt><dd class="ltr">${t.stream.ports.join(", ")}</dd>
+          <dt>${t.kind === "stream-quic" ? "پورت UDP" : "پورت‌ها (به ترتیب امتحان)"}</dt><dd class="ltr">${t.stream.ports.join(", ")}</dd>
           <dt>جلسه‌ها</dt><dd>${t.stream.sessions} باز از ${t.stream.want}</dd>
           <dt>اتصال‌های باز کاربران</dt><dd>${t.stream.conns}</dd>
           ${t.stream.sni ? html`<dt>SNI</dt><dd class="ltr">${t.stream.sni}</dd>` : ""}`
@@ -3514,7 +3516,7 @@
 
   // A connection tunnel's step: which server listens, protection, ports.
   function wizStreamBody(w, mode) {
-    const ov = S.ov, p = wizProt(w, mode), far = w.dest === "new" ? (w.newName || "سرور مقصد") : w.peer, here = ov.node.name;
+    const ov = S.ov, p = wizProt(w, mode), far = w.dest === "new" ? (w.newName || "سرور مقصد") : w.peer, here = ov.node.name, quic = mode.name === "quicmux", proto = quic ? "UDP" : "TCP";
     return html`${checkBanner(w)}
       <div class="field"><span class="lbl">جهت اتصال</span><div class="choices">
           <button type="button" class="choice ${!w.reverse ? "on" : ""}" data-act="set" data-path="wiz.reverse" data-value=""><b>${dirName(false)}</b><span>${here} به ${far} وصل می‌شود و ${far} روی پورت‌ها گوش می‌دهد؛ معمول‌ترین حالت.</span></button>
@@ -3527,9 +3529,9 @@
           <button type="button" class="choice ${p === "ipsec" ? "on" : ""}" data-act="wiz-protect" data-value="ipsec"><b>${I.lock(15)} رمزنگاری جلسه</b><span>هر قاب با کلید تازه‌ی همان جلسه مهر می‌شود.</span></button>
         </div>
         ${p === "ipsec" ? html`<select class="input" data-bind="wiz.encrypt" style="max-width:300px;margin-top:10px" aria-label="الگوریتم">${ov.ciphers.map((c) => html`<option value="${c.name}" ${w.encrypt === c.name ? "selected" : ""}>${c.title}</option>`)}</select>` : ""}</div>`}
-      <div class="field"><span class="lbl lbl-i"><label for="w-port">پورت TCP</label> <span class="tag">اختیاری</span></span>
-        <div class="pf"><input id="w-port" class="input ltr" type="number" min="1" max="65535" data-bind="wiz.port" value="${w.port}" placeholder="تصادفی" style="max-width:220px"><button type="button" class="btn sm" data-act="random-port" data-path="wiz.port" data-proto="tcp" title="یک پورت آزاد تصادفی بین ۲۰۰۰۰ و ۶۰۰۰۰">${I.dice(14)} تصادفی</button></div>
-        <span class="help">دو پورت پشتیبان تصادفی هم خودکار اضافه می‌شود؛ اگر اولی بسته بود، دومی و سومی امتحان می‌شوند. فقط اگر بین دو سرور پورت خاصی (مثلاً 443) باز است، آن را بدهید.</span></div>
+      <div class="field"><span class="lbl lbl-i"><label for="w-port">پورت ${proto}</label> <span class="tag">اختیاری</span></span>
+        <div class="pf"><input id="w-port" class="input ltr" type="number" min="1" max="65535" data-bind="wiz.port" value="${w.port}" placeholder="تصادفی" style="max-width:220px"><button type="button" class="btn sm" data-act="random-port" data-path="wiz.port" data-proto="${proto.toLowerCase()}" title="یک پورت آزاد تصادفی بین ۲۰۰۰۰ و ۶۰۰۰۰">${I.dice(14)} تصادفی</button></div>
+        <span class="help">${quic ? "یک نشست QUIC روی این پورت UDP باز می‌شود؛ UDP باید در هر دو سمت مجاز باشد." : "دو پورت پشتیبان تصادفی هم خودکار اضافه می‌شود؛ اگر اولی بسته بود، دومی و سومی امتحان می‌شوند."} فقط اگر بین دو سرور پورت خاصی (مثلاً 443) باز است، آن را بدهید.</span></div>
       <div class="field"><label for="w-conns">تعداد جلسه‌های هم‌زمان (اختیاری)</label><input id="w-conns" class="input ltr" type="number" min="1" max="16" data-bind="wiz.conns" value="${w.conns || ""}" placeholder="خودکار، بر اساس حالت سرعت" style="max-width:220px"><span class="help">هر اتصال کاربر روی یکی از جلسه‌ها می‌رود؛ با جلسه‌ی بیشتر، افت بسته در یک جلسه کاربران کمتری را معطل می‌کند.</span></div>`;
   }
 
@@ -3561,7 +3563,7 @@
         <div><dt>محافظت</dt><dd>${mode.crypt ? (wizProt(w, mode) === "obfs" ? "رمزنگاری خودِ پروتکل، داخل NeoObfs" : "رمزنگاری خودِ پروتکل") : prot}</dd></div>
         <div><dt>حالت سرعت</dt><dd>${profileName(w.profile)}</dd></div>
         ${w.gaming ? html`<div><dt>گیمینگ</dt><dd>${gameQueue(w) ? `صف هوشمند روی ${gameQueue(w)} Mbit/s (۹۰٪ سرعت اندازه‌گیری‌شده)` : "صف هوشمند: سرعت اندازه گرفته نشد؛ بعد از ساخت در محدودیت‌های تانل حدود ۹۰٪ سرعت تست را بدهید"}</dd></div>` : ""}
-        <div><dt>پورت</dt><dd class="ltr">${w.port ? `${mode.tcp ? "TCP" : "UDP"} ${w.port}` : mode.stream ? "تصادفی" : mode.udp || mode.tcp ? "خودکار" : "پروتکل خام"}${mode.stream ? " + ۲ پورت پشتیبان" : ""}</dd></div>
+        <div><dt>پورت</dt><dd class="ltr">${w.port ? `${mode.tcp ? "TCP" : "UDP"} ${w.port}` : mode.stream ? "تصادفی" : mode.udp || mode.tcp ? "خودکار" : "پروتکل خام"}${mode.stream && mode.name !== "quicmux" ? " + ۲ پورت پشتیبان" : ""}</dd></div>
         ${mode.stream ? html`<div><dt>جهت</dt><dd>${dirName(w.reverse)}: ${w.reverse ? "سرور مقابل به این سرور وصل می‌شود" : "این سرور به سرور مقابل وصل می‌شود"}</dd></div>` : ""}
       </dl>
       <div class="grid2">
@@ -3621,7 +3623,7 @@
       <span><button type="button" class="btn sm primary" data-act="set" data-path="wiz.port" data-value="${c.port}">استفاده از پورت ${c.port}</button></span></div></div>`;
     if (c.state === "ok") return html`<div class="check ok">${I.check(16)}<div><b>با این تنظیمات وصل می‌شود</b><span>پینگ ${ms(c.ping)}${c.loss ? `، افت ${c.loss.toFixed(0)}٪` : ""}${c.mtu ? `، MTU ${c.mtu}` : ""}</span></div></div>`;
     if (c.cfg) return html`<div class="check bad">${I.alert(16)}<div><b>این ترکیب ساخته نمی‌شود</b><span title="${c.err || ""}">${errText(c.err)}</span></div></div>`;
-    return html`<div class="check bad">${I.alert(16)}<div><b>با این تنظیمات ترافیک رد نمی‌شود</b><span title="${c.err || ""}">${errText(c.err)}</span><span>${isStreamMode(w.mode) ? (w.reverse ? "پورت TCP دیگری بدهید که از آن طرف به این سرور باز است، یا مستقیم (Direct) را امتحان کنید." : "پورت TCP دیگری بدهید که بین دو سرور باز است، یا معکوس (Reverse) را امتحان کنید.") : w.mode === "tcp" ? "پورت TCP دیگری بدهید که بین دو سرور باز است." : +w.port ? "پروتکل دیگری امتحان کنید یا NeoObfs را بزنید." : "یک پورت UDP بدهید یا پروتکل دیگری امتحان کنید."}</span></div></div>`;
+    return html`<div class="check bad">${I.alert(16)}<div><b>با این تنظیمات ترافیک رد نمی‌شود</b><span title="${c.err || ""}">${errText(c.err)}</span><span>${isStreamMode(w.mode) ? (w.mode === "quicmux" ? "پورت UDP دیگری بدهید که بین دو سرور باز باشد." : w.reverse ? "پورت TCP دیگری بدهید که از آن طرف به این سرور باز است، یا مستقیم (Direct) را امتحان کنید." : "پورت TCP دیگری بدهید که بین دو سرور باز است، یا معکوس (Reverse) را امتحان کنید.") : w.mode === "tcp" ? "پورت TCP دیگری بدهید که بین دو سرور باز است." : +w.port ? "پروتکل دیگری امتحان کنید یا NeoObfs را بزنید." : "یک پورت UDP بدهید یا پروتکل دیگری امتحان کنید."}</span></div></div>`;
   }
 
   function wizRequest(w, peerName) {

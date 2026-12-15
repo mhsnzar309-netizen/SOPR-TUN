@@ -186,12 +186,22 @@ func (d *dataPlane) StartStreamBench(s transport.Spec, expiry time.Time) error {
 	}
 	if !s.Dial {
 		d.relay.SyncListen()
-		open := d.relay.ListenPorts()
-		for _, p := range s.PortList() {
-			if !slices.Contains(open, p) {
-				d.hub.StopBench([]string{s.Name})
-				d.relay.SyncListen()
-				return fmt.Errorf("TCP port %d is in use by another program", p)
+		if s.Kind == config.KindStreamQUIC {
+			open := d.hub.UDPListenPorts()
+			for _, p := range s.PortList() {
+				if !slices.Contains(open, p) {
+					d.hub.StopBench([]string{s.Name})
+					return fmt.Errorf("UDP port %d is in use by another program", p)
+				}
+			}
+		} else {
+			open := d.relay.ListenPorts()
+			for _, p := range s.PortList() {
+				if !slices.Contains(open, p) {
+					d.hub.StopBench([]string{s.Name})
+					d.relay.SyncListen()
+					return fmt.Errorf("TCP port %d is in use by another program", p)
+				}
 			}
 		}
 	}

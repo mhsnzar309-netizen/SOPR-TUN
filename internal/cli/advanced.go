@@ -32,7 +32,7 @@ func settingsFlags(f *pflag.FlagSet, s *manage.Settings) {
 	f.StringVar(&s.PeerKey, "peer-key", "", "WireGuard: the far end's public key, when it keeps a key of its own (without it a router takes the key in 'neotunnel tunnel mikrotik')")
 	f.StringVar(&s.Profile, "profile", "", "speed profile: lean (low latency, light traffic), balanced (default) or max (heavy traffic, uses every CPU core)")
 	f.IntVar(&s.Lanes, "lanes", 0, fmt.Sprintf("GRE/GRETAP to a NeoTunnel server: run on this many parallel tunnels (1-%d), each flow on one, to use more CPU cores", config.MaxLanes))
-	f.BoolVar(&s.Reverse, "reverse", false, "connection tunnels (tcpmux, tlsmux): this server listens and the far one connects to it, like FRP, for a path that only lets connections in")
+	f.BoolVar(&s.Reverse, "reverse", false, "connection tunnels (tcpmux, tlsmux, quicmux): this server listens and the far one connects to it, like FRP, for a path that only lets connections in")
 	f.StringVar(&s.SNI, "sni", "", "tlsmux: the server name its TLS sends (default: none, as for an IP address)")
 	f.IntVar(&s.Conns, "conns", 0, fmt.Sprintf("connection tunnels: sessions kept open at once, 1-%d (default: 2, 4 or 8 by profile)", config.MaxStreamConns))
 	f.Var(tunnelID{&s.TunnelID}, "tunnel-id", "EoIP: the tunnel id, same as the MikroTik's tunnel-id (0-65535, 0-4095 on EoIPv6 without a port; default: from the name)")

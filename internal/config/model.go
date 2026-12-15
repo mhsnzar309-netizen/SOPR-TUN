@@ -282,9 +282,11 @@ type Peer struct {
 	AESNI *bool `json:"aes_ni,omitempty"`
 	// ObfsAES: the peer's version can run NeoObfs on AES-128-GCM.
 	ObfsAES bool `json:"obfs_aes,omitempty"`
-	// StreamTunnels: the peer's version runs connection tunnels and takes
-	// relay connections on each tunnel's own ports (RelayPorts).
+	// StreamTunnels: the peer's version runs TCP/TLS connection tunnels and
+	// takes relay connections on their own ports (RelayPorts).
 	StreamTunnels bool `json:"stream_tunnels,omitempty"`
+	// QuicTunnels: the peer can run the QUIC/UDP connection tunnel.
+	QuicTunnels bool `json:"quic_tunnels,omitempty"`
 	// StreamTests: the peer's version takes speed tests over connection
 	// tunnels and runs temporary ones for checks and comparisons.
 	StreamTests bool `json:"stream_tests,omitempty"`
@@ -413,15 +415,15 @@ type Tunnel struct {
 
 	// RelayPorts are the TCP ports the far end accepts the tunnel's relay
 	// connections on, tried in order until one connects (none = 7712, as
-	// older versions do). On a connection tunnel they follow Port as the
-	// ports its listening side serves the tunnel's sessions on.
+	// older versions do). On TCP/TLS connection tunnels they follow Port as
+	// fallback session ports. QUIC uses its UDP Port alone.
 	RelayPorts []uint16 `json:"relay_ports,omitempty"`
 	// Reverse makes a connection tunnel's side 0 (the server it was made
 	// on) listen and the far server connect to it, like FRP: for a path
 	// that only lets connections in toward side 0.
 	Reverse bool `json:"reverse,omitempty"`
-	// SNI is the server name a TLS connection tunnel sends ("" = none, as a
-	// browser does for an IP address).
+	// SNI is the server name a TLS or QUIC connection tunnel sends ("" = none,
+	// as a browser does for an IP address).
 	SNI string `json:"sni,omitempty"`
 	// Conns is how many sessions a connection tunnel keeps open at once
 	// (0 = by profile); each user connection rides one of them.
@@ -451,9 +453,15 @@ func (t Tunnel) RelayPortsOf() []uint16 {
 }
 
 // StreamPorts are the ports a connection tunnel's listening side serves
-// its sessions on, in the order the other side tries them: Port, then
-// RelayPorts, at most MaxRelayPorts.
+// its sessions on, in the order the other side tries them. TCP and TLS use
+// Port then the TCP RelayPorts; QUIC uses its UDP Port alone.
 func (t Tunnel) StreamPorts() []uint16 {
+	if t.Kind == KindStreamQUIC {
+		if t.Port == 0 {
+			return nil
+		}
+		return []uint16{t.Port}
+	}
 	var out []uint16
 	for _, p := range append([]uint16{t.Port}, t.RelayPorts...) {
 		if p != 0 && !slices.Contains(out, p) && len(out) < MaxRelayPorts {

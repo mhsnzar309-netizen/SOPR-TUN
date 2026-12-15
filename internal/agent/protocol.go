@@ -25,6 +25,7 @@ type RegisterRequest struct {
 	// leave these out): known from pairing on, not a minute later.
 	ObfsAES        bool `json:"obfs_aes,omitempty"`
 	StreamTunnels  bool `json:"stream_tunnels,omitempty"`
+	QuicTunnels    bool `json:"quic_tunnels,omitempty"`
 	StreamTests    bool `json:"stream_tests,omitempty"`
 	StreamFallback bool `json:"stream_fallback,omitempty"`
 }
@@ -79,6 +80,8 @@ type Status struct {
 	ObfsAES bool `json:"obfs_aes,omitempty"`
 	// StreamTunnels: this version runs connection tunnels and relay ports.
 	StreamTunnels bool `json:"stream_tunnels,omitempty"`
+	// QuicTunnels: this version accepts QUIC connection tunnels over UDP.
+	QuicTunnels bool `json:"quic_tunnels,omitempty"`
 	// StreamTests: this version takes speed tests over connection tunnels
 	// and runs temporary ones for the checks and comparisons.
 	StreamTests bool `json:"stream_tests,omitempty"`

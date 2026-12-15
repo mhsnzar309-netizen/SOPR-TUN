@@ -181,7 +181,7 @@ func (s *Server) register(w http.ResponseWriter, r *http.Request) {
 			p.AgentPort = req.AgentPort
 		}
 		p.Version, p.Arch, p.LastSeen = req.Version, req.Arch, time.Now()
-		p.ObfsAES, p.StreamTunnels, p.StreamTests, p.StreamFallback = req.ObfsAES, req.StreamTunnels, req.StreamTests, req.StreamFallback
+		p.ObfsAES, p.StreamTunnels, p.QuicTunnels, p.StreamTests, p.StreamFallback = req.ObfsAES, req.StreamTunnels, req.QuicTunnels, req.StreamTests, req.StreamFallback
 		return nil
 	})
 	if err != nil {
@@ -258,7 +258,7 @@ func agentBusy(st *config.State) []string {
 // LocalStatus reports this node's tunnels and counters.
 func LocalStatus(st *config.State, started time.Time) Status {
 	aes := sysinfo.AESNI()
-	out := Status{Name: st.Self, Version: version.Version, Arch: version.Arch(), Address6: engine.PublicIPv6(), AESNI: &aes, ObfsAES: true, StreamTunnels: true, StreamTests: true, StreamFallback: true, Leave: true, AgentPort: st.ListenAgentPort(), RolledBack: upgrade.LastFailed().Version, NeoExit: neoexit.Local(), NeoExitState: neoexit.LocalState()}
+	out := Status{Name: st.Self, Version: version.Version, Arch: version.Arch(), Address6: engine.PublicIPv6(), AESNI: &aes, ObfsAES: true, StreamTunnels: true, QuicTunnels: true, StreamTests: true, StreamFallback: true, Leave: true, AgentPort: st.ListenAgentPort(), RolledBack: upgrade.LastFailed().Version, NeoExit: neoexit.Local(), NeoExitState: neoexit.LocalState()}
 	if st.Managed != nil {
 		out.Revision = st.Managed.Revision
 	}

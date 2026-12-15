@@ -67,7 +67,18 @@ func streamSpec(isSelf func(string) bool, t config.Tunnel) (transport.Spec, erro
 func StreamListenPorts(specs []transport.Spec) []uint16 {
 	var out []uint16
 	for _, s := range specs {
-		if !s.Dial {
+		if !s.Dial && s.Kind != config.KindStreamQUIC {
+			out = append(out, s.PortList()...)
+		}
+	}
+	return out
+}
+
+// StreamUDPListenPorts are the UDP ports required by listening QUIC tunnels.
+func StreamUDPListenPorts(specs []transport.Spec) []uint16 {
+	var out []uint16
+	for _, s := range specs {
+		if !s.Dial && s.Kind == config.KindStreamQUIC {
 			out = append(out, s.PortList()...)
 		}
 	}

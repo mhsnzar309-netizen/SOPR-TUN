@@ -12,7 +12,7 @@ import (
 var Version = "dev"
 
 const (
-	Repo       = "neoauroraproject/neotunnel"
+	Repo       = "mhsnzar309-netizen/SOPR-TUN"
 	RepoURL    = "https://github.com/" + Repo
 	InstallURL = "https://raw.githubusercontent.com/" + Repo + "/main/install.sh"
 	// Channel is the Telegram channel for news and releases.

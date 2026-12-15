@@ -49,6 +49,7 @@ var modes = []Mode{
 	{Name: "eoip", Title: "EoIP (L2)", Kinds: []config.Kind{config.KindEoIP}, Layer: 2, Port: true},
 	{Name: "tcpmux", Title: "TCP + mux", Kinds: []config.Kind{config.KindStreamTCP}, Port: true, TCP: true, Peer: true, Stream: true},
 	{Name: "tlsmux", Title: "TLS + mux", Kinds: []config.Kind{config.KindStreamTLS}, Port: true, TCP: true, Crypt: true, Peer: true, Stream: true},
+	{Name: "quicmux", Title: "QUIC + mux", Kinds: []config.Kind{config.KindStreamQUIC}, Port: true, UDP: true, Crypt: true, Peer: true, Stream: true},
 }
 
 func Modes() []Mode { return modes }
@@ -341,6 +342,9 @@ func PlanTunnel(st *config.State, req TunnelRequest) (string, []config.Tunnel, e
 		if p, ok := st.Peer(req.Peer); ok && p.Paired() && !p.StreamTunnels {
 			return "", nil, fmt.Errorf("%s runs an older NeoTunnel without connection tunnels; update it first", req.Peer)
 		}
+		if p, ok := st.Peer(req.Peer); ok && p.Paired() && mode.Name == "quicmux" && !p.QuicTunnels {
+			return "", nil, fmt.Errorf("%s does not support QUIC tunnels yet; update the SOPR TUN agent on that server first", req.Peer)
+		}
 		if req.Encrypt == config.EncryptAuto {
 			req.Encrypt = "" // a connection tunnel's cipher doesn't step
 		}
@@ -434,7 +438,7 @@ func PlanTunnel(st *config.State, req TunnelRequest) (string, []config.Tunnel, e
 	top := &defs[len(defs)-1]
 	if mode.Stream {
 		top.Reverse, top.SNI, top.Conns = req.Reverse, req.SNI, req.Conns
-		if top.Kind != config.KindStreamTLS {
+		if top.Kind != config.KindStreamTLS && top.Kind != config.KindStreamQUIC {
 			top.SNI = ""
 		}
 		auto = false
@@ -561,7 +565,7 @@ func UpdateTunnel(name string, set Settings, port uint16) (Change, error) {
 		}
 		if top.IsStream() {
 			top.Reverse, top.Conns = set.Reverse, set.Conns
-			if top.Kind == config.KindStreamTLS {
+			if top.Kind == config.KindStreamTLS || top.Kind == config.KindStreamQUIC {
 				top.SNI = set.SNI
 			}
 		}
@@ -746,6 +750,9 @@ func NewTunnel(st *config.State, name string, o TunnelOpts) (config.Tunnel, erro
 		if p, ok := st.Peer(o.Peer); ok && p.Paired() && !p.StreamTunnels {
 			return t, fmt.Errorf("%s runs an older NeoTunnel without connection tunnels; update it first", o.Peer)
 		}
+		if p, ok := st.Peer(o.Peer); ok && p.Paired() && kind == config.KindStreamQUIC && !p.QuicTunnels {
+			return t, fmt.Errorf("%s does not support QUIC tunnels yet; update the SOPR TUN agent on that server first", o.Peer)
+		}
 	}
 	if ki.Stream && o.Over != "" {
 		return t, fmt.Errorf("a connection tunnel runs between the servers' public addresses, not over another tunnel")
@@ -828,9 +835,22 @@ func FreePort(st *config.State, kind config.Kind, peer string) uint16 {
 	ki, _ := config.LookupKind(kind)
 	to := config.Tunnel{Sides: [2]config.Side{{Node: peer}}}
 	if ki.Stream {
-		// A connection tunnel's port is random, like its fallback ports.
-		if ps := st.NewRelayPorts(to, 1); len(ps) == 1 {
-			return ps[0]
+		// TCP and TLS sessions use a random TCP port. QUIC listens on UDP,
+		// so choose against the peer's UDP reservations instead of reusing
+		// the TCP-only fallback-port picker.
+		if kind != config.KindStreamQUIC {
+			if ps := st.NewRelayPorts(to, 1); len(ps) == 1 {
+				return ps[0]
+			}
+		} else {
+			in := instance.Current()
+			taken := takenPorts(st, peer)
+			for range 512 {
+				p := uint16(in.PortMin + rand.IntN(in.PortMax-in.PortMin))
+				if portAvailable(st, p, "") == nil && !st.PeerTakes(to, p, false) && !taken[config.PortKey("udp", p)] {
+					return p
+				}
+			}
 		}
 	}
 	in := instance.Current()

@@ -188,7 +188,7 @@ func Apply(st *config.State) Result {
 			forward.StopFetch()
 		}
 	}
-	if err := firewall.Ensure(firewallNeeds(st, specs, rules, StreamListenPorts(streams))); err != nil {
+	if err := firewall.Ensure(firewallNeeds(st, specs, rules, StreamListenPorts(streams), StreamUDPListenPorts(streams))); err != nil {
 		res.Errors = append(res.Errors, err)
 	}
 	return res
@@ -213,7 +213,7 @@ func adopt(s LinkSpec) error {
 var ServicePorts = []string{strconv.Itoa(instance.Current().ProbePort)}
 
 // firewallNeeds lists what a host firewall (ufw) must let through.
-func firewallNeeds(st *config.State, specs []LinkSpec, rs forward.Ruleset, streamPorts []uint16) firewall.Needs {
+func firewallNeeds(st *config.State, specs []LinkSpec, rs forward.Ruleset, streamPorts, streamUDPPorts []uint16) firewall.Needs {
 	n := firewall.Needs{Ports: append([]string(nil), ServicePorts...)}
 	for _, p := range st.AgentPorts() {
 		n.Ports = append(n.Ports, fmt.Sprintf("%d/tcp", p))
@@ -265,6 +265,9 @@ func firewallNeeds(st *config.State, specs []LinkSpec, rs forward.Ruleset, strea
 	}
 	for _, p := range streamPorts {
 		open(p)
+	}
+	for _, p := range streamUDPPorts {
+		n.UDPPorts = append(n.UDPPorts, int(p))
 	}
 	// Our own servers are trusted for everything: the temporary tunnels of
 	// speed tests and wizard checks use ports and protocols no saved tunnel

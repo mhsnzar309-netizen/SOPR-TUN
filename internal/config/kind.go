@@ -22,8 +22,9 @@ const (
 	KindEoIP      Kind = "eoip"      // L2, MikroTik EoIP / EoIPv6 (user space)
 	// Connection tunnels carry each user connection on its own stream over
 	// a few long-lived sessions (see internal/transport), not packets.
-	KindStreamTCP Kind = "stream-tcp" // sessions over plain TCP, multiplexed
-	KindStreamTLS Kind = "stream-tls" // the same inside TLS with a browser's fingerprint
+	KindStreamTCP  Kind = "stream-tcp"  // sessions over plain TCP, multiplexed
+	KindStreamTLS  Kind = "stream-tls"  // the same inside TLS with a browser's fingerprint
+	KindStreamQUIC Kind = "stream-quic" // multiplexed sessions over encrypted QUIC/UDP
 )
 
 // KindInfo describes what a tunnel kind carries and costs.
@@ -78,6 +79,7 @@ var kinds = []KindInfo{
 	{Kind: KindTCP, Title: "TCP (packets over a TCP connection)", Layer: 3, UnderAny: true, Carry4: true, Carry6: true, Overhead: TCPOverhead, TCP: true, Userspace: true, NeedsPeer: true},
 	{Kind: KindStreamTCP, Title: "TCP + mux (connection tunnel)", UnderAny: true, TCP: true, Userspace: true, NeedsPeer: true, Stream: true},
 	{Kind: KindStreamTLS, Title: "TLS + mux (connection tunnel)", UnderAny: true, TCP: true, Encrypted: true, Userspace: true, NeedsPeer: true, Stream: true},
+	{Kind: KindStreamQUIC, Title: "QUIC + mux (connection tunnel)", UnderAny: true, UDP: true, Encrypted: true, Userspace: true, NeedsPeer: true, Stream: true},
 }
 
 // ObfsOverhead is NeoObfs' per-packet cost over IPv4 without padding:

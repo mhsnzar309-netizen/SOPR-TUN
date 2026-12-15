@@ -34,9 +34,13 @@ func (s *State) NewRelayPorts(t Tunnel, n int, skip ...uint16) []uint16 {
 }
 
 // EnsureRelayPorts gives t its relay ports when it has none: MaxRelayPorts
-// for a packet tunnel, and for a connection tunnel the ones after its Port.
+// for a packet tunnel, and for a TCP/TLS connection tunnel the ones after
+// its Port. QUIC connection tunnels only need their UDP Port.
 // It reports whether it changed t.
 func (s *State) EnsureRelayPorts(t *Tunnel) bool {
+	if t.Kind == KindStreamQUIC {
+		return false // QUIC has one UDP session port, not TCP fallback ports.
+	}
 	if len(t.RelayPorts) > 0 {
 		return false
 	}

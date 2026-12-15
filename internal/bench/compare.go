@@ -109,6 +109,9 @@ func (r *Runner) Compare(ctx context.Context, cs []Candidate, report func(Result
 		case t == nil && c.stream() && !r.Peer.StreamTests:
 			res.Status, res.Err = StatusSkipped, "skipped: "+errOldPeer(r.Peer.Name).Error()
 			set(i, res)
+		case t == nil && c.Mode == "quicmux" && !r.Peer.QuicTunnels:
+			res.Status, res.Err = StatusSkipped, "skipped: peer does not advertise QUIC tunnel support"
+			set(i, res)
 		case t != nil:
 			res.Title += " [" + t.Name + "]"
 			res.MTU = engine.State(engine.Ifname(t.Name)).MTU

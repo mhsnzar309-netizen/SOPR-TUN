@@ -14,12 +14,12 @@ A Persian blue themed control panel for Linux server tunnels.
 
 </div>
 
-> This community fork changes the panel identity and adds dashboard health summaries and JSON health export. Tunnel engine is based on NeoTunnel v0.9.1. It is not an official NeoTunnel release.
+> SOPR TUN adds a blue Persian dashboard, network-health summaries, JSON health export, and a QUIC + mux connection tunnel for forwarding TCP over UDP. The code is based on NeoTunnel v0.9.1 and is not an official NeoTunnel release.
 
 
 ## SOPR TUN edition
 
-This fork adds the blue SOPR TUN identity to the Persian web panel, a network-health summary on the dashboard, an expandable list of tunnels that need attention, and a downloadable JSON health report. The tunnel engine remains based on NeoTunnel v0.9.1. See [the Persian SOPR TUN guide](SOPR-TUN.md) for build and installation notes. The original project and its MIT license are preserved.
+SOPR TUN adds the blue identity to the Persian panel, network-health summaries, a list of tunnels that need attention, a downloadable JSON health report, and a QUIC + mux mode. QUIC carries forwarded TCP connections over UDP; each connection gets its own QUIC stream, with TLS 1.3 encryption and secret-based peer authentication. It is a userspace connection tunnel, not an IP interface, and both servers need a SOPR TUN version with QUIC support. See [the Persian SOPR TUN guide](SOPR-TUN.md) for build and installation notes. The original project and its MIT license are preserved.
 
 <div dir="rtl">
 
@@ -45,19 +45,25 @@ This fork adds the blue SOPR TUN identity to the Persian web panel, a network-he
 </tr>
 </table>
 
-## نصب
+## ساخت و نصب از این شاخه
 
-روی **سرور اصلی** با دسترسی root:
+برای این شاخه هنوز فایل binary در بخش Releases منتشر نشده است. با Go 1.23 یا جدیدتر، روی سرور لینوکسی یا یک سیستم build، سورس را بگیرید و باینری بسازید:
 
 </div>
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/install.sh | sudo bash
+git clone --branch feature/quic-stream-tunnel https://github.com/mhsnzar309-netizen/SOPR-TUN.git
+cd SOPR-TUN
+mkdir -p dist
+CGO_ENABLED=0 go build -trimpath \
+  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.2-sopr' \
+  -o dist/neotunnel-linux-amd64 ./cmd/neotunnel
+sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-boost
 ```
 
 <div dir="rtl">
 
-نصاب نسخه‌ی مناسب (amd64 یا arm64) را دانلود و checksum آن را بررسی می‌کند، پنل را روی یک پورت تصادفی بالا می‌آورد و آدرس و رمز را نشان می‌دهد:
+برای سرور ARM64 هنگام build، `GOARCH=arm64` را پیش از `go build` بگذارید و نام خروجی را `neotunnel-linux-arm64` انتخاب کنید. نصاب دسترسی root می‌خواهد، اجزای شبکه و سرویس systemd را پیکربندی می‌کند و آدرس و رمز پنل را نشان می‌دهد:
 
 </div>
 
@@ -75,37 +81,19 @@ curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/ins
 </div>
 
 ```bash
-# پورت پنل دلخواه
-curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/install.sh | sudo bash -s -- --port 2096
-# بدون پنل (سرور مقصد)
-curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/install.sh | sudo bash -s -- --no-panel
-# نسخه‌ی مشخص
-curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/install.sh | sudo bash -s -- --version v0.4.0
+sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --port 2096 --no-boost
+sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-panel --no-boost
 ```
 
 <div dir="rtl">
 
-اجرای دوباره‌ی همان دستور (یا `sudo neotunnel update`) به‌روزرسانی می‌کند و تنظیمات می‌ماند. از خود پنل هم می‌شود: پنل هر ساعت نسخه‌ی تازه را بررسی می‌کند و وقتی آمد، دکمه‌ی به‌روزرسانی بالای پنل، در منو و در «تنظیمات ← درباره» پیدا می‌شود؛ بعد از نصب، صفحه خودش تازه می‌شود. گواهی پنل self-signed است؛ بار اول هشدار مرورگر را تأیید کنید.
+برای به‌روزرسانی این build سفارشی، باینری تازه را از همین شاخه بسازید و دوباره با `--binary` نصب کنید. پیش از انتشار رسمی، دستور `neotunnel update` را برای جابه‌جایی نسخه‌ها به کار نبرید. گواهی پنل self-signed است؛ بار اول هشدار مرورگر را تأیید کنید.
 
 </details>
 
-### نصب آفلاین (بدون دسترسی سرور به گیت‌هاب)
+### نصب آفلاین
 
-۱. از صفحه‌ی [Releases](https://github.com/neoauroraproject/neotunnel/releases/latest) فایل `neotunnel-linux-amd64` را دانلود کنید (برای سرور ARM فایل `neotunnel-linux-arm64`). اگر می‌خواهید فایل بررسی شود، `SHA256SUMS` را هم بگیرید.
-
-۲. فایل را بدون تغییر نام در پوشه‌ی `/root` سرور بگذارید (با WinSCP، FileZilla یا `scp`).
-
-۳. این دستور را با کاربر root در سرور اجرا کنید:
-
-</div>
-
-```bash
-f=/root/neotunnel-linux-$(dpkg --print-architecture); chmod +x "$f" && "$f" setup
-```
-
-<div dir="rtl">
-
-همه‌ی کارهای نصب آنلاین انجام می‌شود: ماژول‌های کرنل، تنظیم شبکه، نصب برنامه، پنل و سرویس. در پایان آدرس و رمز پنل نمایش داده می‌شود. اگر `SHA256SUMS` کنار فایل باشد، checksum آن بررسی می‌شود. برای سرور مقصد بدون پنل، آخر دستور `--no-panel` را اضافه کنید. برای پورت دلخواه پنل هم `--port 2096` را اضافه کنید. برای به‌روزرسانی آفلاین، فایل نسخه‌ی تازه را جای قبلی بگذارید و همین دستور را دوباره اجرا کنید؛ تنظیمات و رمز پنل می‌مانند.
+باینری را بسازید یا از سیستم build به سرور با `scp` منتقل کنید، سپس همان دستور `install.sh --binary /path/to/neotunnel-linux-amd64` را اجرا کنید. پس از انتشار فایل‌های رسمی در [Releases](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases)، می‌توان از نصاب آنلاین و checksum انتشار استفاده کرد.
 
 ## شروع در سه قدم
 
@@ -153,7 +141,7 @@ f=/root/neotunnel-linux-$(dpkg --print-architecture); chmod +x "$f" && "$f" setu
 - **مدت و تعداد اتصال**: هر جهت به‌طور پیش‌فرض ۱۰ ثانیه با ۸ اتصال TCP هم‌زمان اندازه گرفته می‌شود. در پنل مدت را بین ۵ و ۳۰ ثانیه و اتصال‌ها را بین ۱ و ۳۲ انتخاب کنید (در خط فرمان `--duration` و `--streams`). چند اتصال، مثل Connection Count در Bandwidth Test میکروتیک، ظرفیت کل مسیر را می‌سنجد؛ ۱ اتصال یعنی سرعت یک دانلود تکی.
 - **بدون گرم شدن**: یک‌چهارم اول هر جهت (حداکثر ۳ ثانیه) در نتیجه حساب نمی‌شود، چون TCP روی مسیر دور آهسته به سرعت کامل می‌رسد؛ این بخش روی نمودار با «گرم شدن» مشخص است. آپلود از بایت‌هایی که سرور مقابل تحویل گرفته اندازه گرفته می‌شود، نه بایت‌های فرستاده‌شده.
 - **مقایسه**: تانل‌های موقت از هر نوع بین دو سرور ساخته می‌شوند. اول اتصال همه با هم چند ثانیه بررسی می‌شود، بعد سرعت فقط برای آن‌هایی که وصل شدند؛ کل کار حدود یک دقیقه. با یک کلیک، بهترین گزینه ساخته می‌شود. اگر پورت تست روی یکی از دو سرور اشغال باشد، روی یک پورت آزاد دیگر تست می‌شود و نتیجه می‌گوید کدام پورت. تانل‌های فعلی دست نمی‌خورند و ترافیک تست جزو آمار حساب نمی‌شود.
-- **تانل‌های اتصال** (TCP + mux و TLS + mux) آدرس داخلی ندارند؛ تست سرعت، بررسی ویزارد و مقایسه‌ی آن‌ها از روی خود جلسه‌های تانل انجام می‌شود.
+- **تانل‌های اتصال** (TCP + mux، TLS + mux و QUIC + mux) آدرس داخلی ندارند؛ تست سرعت، بررسی ویزارد و مقایسه‌ی آن‌ها از روی خود جلسه‌های تانل انجام می‌شود.
 
 ## مدیریت هر تانل
 
@@ -198,10 +186,11 @@ f=/root/neotunnel-linux-$(dpkg --print-architecture); chmod +x "$f" && "$f" setu
 | **WireGuard** (رمزدار) | 3 | IPv4 یا IPv6 | همیشه UDP | WireGuard (RouterOS 7) |
 | **NeoObfs** (رمزدار، مبهم) | 3 | IPv4 یا IPv6 | همیشه UDP | — |
 | **TCP** (آخرین راه) | 3 | IPv4 یا IPv6 | همیشه TCP | — |
+| **QUIC + mux** | 4 (اتصال) | TCP کاربران روی UDP | همیشه UDP | — |
 
 - **بستر IPv6**: اگر هر دو سرور IPv6 دارند، در ویزارد «IPv6» را بزنید؛ آدرس‌ها خودکار پیدا می‌شوند و GRE و IPIP به نسخه‌ی IPv6 خود تبدیل می‌شوند.
 - **TCP** برای مسیرهایی است که نه UDP رد می‌کنند و نه پروتکل خام؛ TCP روی TCP زیر افت بسته کند می‌شود، پس فقط وقتی بقیه وصل نشدند.
-- **رمزنگاری**: IPsec در کرنل (AES-GCM یا ChaCha20) برای هر تانل کرنلی، با کلیدهایی که از رمز مشترک خود تانل ساخته می‌شوند؛ یا WireGuard، NeoObfs و TCP رمزدار.
+- **رمزنگاری**: IPsec در کرنل (AES-GCM یا ChaCha20) برای هر تانل کرنلی، با کلیدهایی که از رمز مشترک خود تانل ساخته می‌شوند؛ یا WireGuard، NeoObfs، QUIC و TCP رمزدار.
 - **رمزنگاری خودکار**: تانل بدون رمز شروع می‌شود و تا ترافیک رد می‌شود دست نمی‌خورد. اگر رد نشد، به ترتیب AES-128، AES-256، ChaCha20 و NeoObfs را امتحان می‌کند؛ روی هر مرحله تانل را ری‌استارت می‌کند و ۵ دقیقه صبر می‌کند. تانلی که پورت‌هایش پشتیبانِ سالم دارند فقط بررسی می‌شود تا سالم شود.
 - **چند تانل پشتیبان برای هر پورت**: اگر تانل فعال ترافیک رد نکند، پورت حدود ۲۰ ثانیه بعد به اولین پشتیبانی می‌رود که کار می‌کند و وقتی تانل بالاتر سالم شد برمی‌گردد.
 - **Address pool**: پریست‌های آماده و پریست‌های خودتان برای آدرس داخلی تانل‌ها؛ در ساخت تانل هم می‌شود محدوده را دستی داد.

@@ -133,11 +133,15 @@ func printTunnel(st *config.State, t config.Tunnel) {
 		for _, p := range t.StreamPorts() {
 			ports = append(ports, fmt.Sprint(p))
 		}
+		proto := "tcp"
+		if t.Kind == config.KindStreamQUIC {
+			proto = "udp"
+		}
 		dir := "connects to it"
 		if me == t.Listener() {
 			dir = "listens"
 		}
-		extra += dim(fmt.Sprintf(" tcp/%s, this server %s", strings.Join(ports, ","), dir))
+		extra += dim(fmt.Sprintf(" %s/%s, this server %s", proto, strings.Join(ports, ","), dir))
 	} else if t.Port != 0 {
 		extra += dim(fmt.Sprintf(" udp/%d", t.Port))
 	}

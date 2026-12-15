@@ -1,21 +1,26 @@
 // Package transport carries connection tunnels (the stream-* kinds): a few
-// long-lived sessions between two servers, each multiplexing many streams
-// (smux), one stream per user connection. Nothing travels as packets and
-// nothing touches the kernel's interfaces or routes: the user's TCP ends at
-// the entry server and starts again at the exit, and only its bytes cross.
+// long-lived sessions between two servers. TCP and TLS sessions multiplex
+// streams with smux; QUIC sessions use one native QUIC stream per user
+// connection. Nothing travels as packets and nothing touches the kernel's
+// interfaces or routes: the user's TCP ends at the entry server and starts
+// again at the exit, and only its bytes cross.
 //
 // One side listens and the other connects. Which is which is the tunnel's
 // choice (Spec.Dial), not the direction of the traffic: with the far server
 // connecting in (like FRP) a path that only lets connections in still
 // carries forwards both ways, since either side opens streams on a session.
 //
-// A session starts like a relay connection (relay.RelayPort's protocol):
+// A TCP or TLS session starts like a relay connection (relay.RelayPort's
+// protocol). A QUIC session starts on UDP, negotiates TLS 1.3, then performs
+// the same secret challenge bound to that TLS connection's exporter:
 //
 //	plain     "NTS" version(1) len(1) tunnel len(1) cipher, then tcptun's
 //	          challenge-response under purpose "session tcp <cipher>"
 //	TLS       a TLS handshake with a browser's ClientHello, then the same
 //	          preamble with cipher "" and purpose "session tls <ekm>", where
 //	          ekm is the TLS connection's exported keying material
+//	QUIC      a TLS 1.3 handshake, then the preamble with cipher "" and
+//	          purpose "session quic <ekm>" on the first QUIC stream
 //
 // so only the tunnel's other end gets a session, and on TLS a machine in
 // the middle that ends TLS on each side (and so has different keys on each
@@ -27,8 +32,8 @@
 // inner address the test could reach it on).
 //
 // Several sessions run at once (Spec.Conns) and each new stream goes to the
-// least busy one: one session's lost packet then holds back only the users
-// on it. Every change that needs new sessions brings them up before the old
+// least busy one. QUIC also isolates loss between native streams within each
+// session. Every change that needs new sessions brings them up before the old
 // ones go, and the old ones stay until their users' connections end.
 package transport
 
@@ -47,7 +52,7 @@ type Spec struct {
 	Tunnel string // the name both ends derive keys from (KeyName)
 	Secret string
 	Side   int
-	Kind   config.Kind // KindStreamTCP or KindStreamTLS
+	Kind   config.Kind // StreamTCP, StreamTLS or StreamQUIC
 	// Dial: this side connects to Remote; otherwise it listens on Ports.
 	Dial   bool
 	Remote netip.Addr

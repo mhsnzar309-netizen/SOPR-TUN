@@ -95,8 +95,8 @@ type Candidate struct {
 	Tunnels []config.Tunnel
 }
 
-// BenchPort is the port used to test tunnels wrapped in UDP (and, +3, the
-// TCP transport; +4 and +5, the connection tunnels).
+// BenchPort is the first of seven reserved test ports: wrapped UDP, TCP,
+// two TCP connection modes, and the QUIC/UDP connection mode.
 var BenchPort = uint16(instance.Current().BenchPort)
 
 // Candidates returns the tests for an IPv4 underlay between self and peer.
@@ -141,6 +141,8 @@ func Candidates(self, peer string, selfAddr, peerAddr string) []Candidate {
 			[]config.Tunnel{secret(mk("tcpmux", config.KindStreamTCP, "", BenchPort+4))}},
 		{"tlsmux", fmt.Sprintf("TLS + mux on %d", BenchPort+5), "tlsmux", BenchPort + 5,
 			[]config.Tunnel{secret(mk("tlsmux", config.KindStreamTLS, "", BenchPort+5))}},
+		{"quicmux", fmt.Sprintf("QUIC + mux on UDP %d", BenchPort+6), "quicmux", BenchPort + 6,
+			[]config.Tunnel{secret(mk("quicmux", config.KindStreamQUIC, "", BenchPort+6))}},
 	}
 }
 

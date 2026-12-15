@@ -27,6 +27,9 @@ import (
 const ekmLabel = "EXPORTER-neotunnel-session"
 
 func purpose(kind config.Kind, cipher string, ekm []byte) string {
+	if kind == config.KindStreamQUIC {
+		return "session quic " + hex.EncodeToString(ekm)
+	}
 	if kind == config.KindStreamTLS {
 		return "session tls " + hex.EncodeToString(ekm)
 	}
@@ -44,8 +47,11 @@ func preamble(tunnel, cipher string) []byte {
 }
 
 // dialPort opens one session to the far end on port.
-func (g *group) dialPort(port uint16, timeout time.Duration) (*smux.Session, error) {
+func (g *group) dialPort(port uint16, timeout time.Duration) (tunnelSession, error) {
 	s := g.spec
+	if s.Kind == config.KindStreamQUIC {
+		return g.dialQUIC(port, timeout)
+	}
 	to := netip.AddrPortFrom(s.Remote, port)
 	d := net.Dialer{Timeout: timeout, KeepAlive: 30 * time.Second}
 	c, err := d.Dial("tcp", to.String())
@@ -104,7 +110,7 @@ func (g *group) dialPort(port uint16, timeout time.Duration) (*smux.Session, err
 		c.Close()
 		return nil, err
 	}
-	return ss, nil
+	return &smuxTunnelSession{Session: ss}, nil
 }
 
 // readPreamble reads a session's preamble after "NTS".
