@@ -34,12 +34,22 @@ WORK=$(mktemp -d)
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
 
-printf 'Downloading Go %s for %s…\n' "$GO_VERSION" "$ARCH"
-curl -fLsS --retry 3 "https://dl.google.com/go/go${GO_VERSION}.linux-${GOARCH}.tar.gz" -o "$WORK/go.tar.gz"
-printf '%s  %s\n' "$GO_SHA" "$WORK/go.tar.gz" | sha256sum -c - || fail "Go checksum mismatch"
-mkdir "$WORK/toolchain"
-tar -xzf "$WORK/go.tar.gz" -C "$WORK/toolchain"
-export PATH="$WORK/toolchain/go/bin:$PATH"
+GO_URL="https://dl.google.com/go/go${GO_VERSION}.linux-${GOARCH}.tar.gz"
+printf 'Downloading Go %s for %s from %s…\n' "$GO_VERSION" "$ARCH" "$GO_URL"
+if curl -fLsS --retry 3 "$GO_URL" -o "$WORK/go.tar.gz"; then
+  printf '%s  %s\n' "$GO_SHA" "$WORK/go.tar.gz" | sha256sum -c - || fail "Go checksum mismatch"
+  mkdir "$WORK/toolchain"
+  tar -xzf "$WORK/go.tar.gz" -C "$WORK/toolchain"
+  export PATH="$WORK/toolchain/go/bin:$PATH"
+else
+  printf 'Go archive download failed; trying the Ubuntu/Debian Go package…\n' >&2
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq golang-go || fail "could not download Go or install golang-go"
+  SYSTEM_GO_VERSION="$(go env GOVERSION 2>/dev/null || true)"
+  SYSTEM_GO_VERSION="${SYSTEM_GO_VERSION#go}"
+  IFS=. read -r SYSTEM_GO_MAJOR SYSTEM_GO_MINOR _ <<< "$SYSTEM_GO_VERSION"
+  [[ "${SYSTEM_GO_MAJOR:-}" =~ ^[0-9]+$ && "${SYSTEM_GO_MINOR:-}" =~ ^[0-9]+$ ]] || fail "could not determine the installed Go version"
+  (( SYSTEM_GO_MAJOR > 1 || (SYSTEM_GO_MAJOR == 1 && SYSTEM_GO_MINOR >= 23) )) || fail "Go 1.23 or newer is required; found ${SYSTEM_GO_VERSION}"
+fi
 export GOPATH="$WORK/gopath" GOCACHE="$WORK/gocache" GOTOOLCHAIN=local CGO_ENABLED=0
 
 printf 'Fetching SOPR TUN source (%s)…\n' "$BRANCH"
