@@ -31,11 +31,11 @@
   --ink: #f4f4f5;
   --ink-2: #a3a3aa;
   --ink-3: #6b6b73;
-  --accent: #ff5f1f;
-  --accent-2: #ff8b52;
+  --accent: #429bff;
+  --accent-2: #73dfff;
   --accent-ink: #170700;
-  --glow: rgba(255, 95, 31, .32);
-  --rx: #ff5f1f;
+  --glow: rgba(42, 136, 255, .32);
+  --rx: #429bff;
   --tx: #c7ccd4;
   --ok: #4cc38a;
   --warn: #f2c14e;
@@ -63,11 +63,11 @@
   --ink: #121214;
   --ink-2: #55555d;
   --ink-3: #8a8a92;
-  --accent: #f0521a;
-  --accent-2: #ff7a3d;
+  --accent: #145cd8;
+  --accent-2: #0874cc;
   --accent-ink: #ffffff;
-  --glow: rgba(240, 82, 26, .22);
-  --rx: #f0521a;
+  --glow: rgba(15, 94, 222, .22);
+  --rx: #145cd8;
   --tx: #6b7380;
   --ok: #23905c;
   --warn: #b7820a;
@@ -1239,3 +1239,14 @@ button.nx-row { cursor: pointer; }
 .nx-choices button .grow { display: flex; flex-direction: column; gap: 2px; }
 .nx-choices button small { color: var(--ink-3); font-size: 12px; }
 .nx-choices button.on { border-color: var(--accent); background: var(--card-2); }
+[data-theme=dark]{--canvas:#030c1c;--bg:#071327;--card:#0d2039;--card-2:#122c4c;--card-3:#19395e;--ink-2:#b0c6e0;--ink-3:#8ca6c5;--line:#92bfff20;--accent-ink:#04132b;--tx:#62e8db;--code:#051125}
+[data-theme=light]{--canvas:#dceaff;--bg:#edf5ff;--card-2:#e6f1ff;--ink:#08214b}
+.brand b{direction:ltr;white-space:nowrap;letter-spacing:.04em}
+.sopr{display:flex;align-items:center;gap:18px;justify-content:space-between;flex-wrap:wrap;padding:22px 26px;border-radius:22px;color:white;margin-bottom:18px;background:repeating-radial-gradient(ellipse at 5% 180%,transparent 0 19px,#73daff1c 20px 21px),linear-gradient(115deg,#115ec8,#0a397c 58%,#071e43);border:1px solid #479eff66;box-shadow:0 12px 30px #00194024}
+.sopr small{font: bold 11px var(--mono);color:#90e7ff;letter-spacing:1px}
+.sopr h2{font-size:21px;margin:4px 0 0;color:white}
+.s-meter{font-size:13px;color:#cee5ff}.s-meter strong{color:white;font:600 24px var(--display);display:block}
+.sopr button{background:#021e4888;color:white;border:1px solid #ffffff55;border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer}
+.sopr button:hover,.sopr button[aria-expanded=true]{background:#165cba}
+.s-alerts{width:100%;border-top:1px solid #ffffff40;padding-top:12px;overflow-wrap:anywhere}
+@media(max-width:680px){.sopr{padding:16px;gap:12px}.sopr>div:first-child{width:100%}.sopr button{font-size:12px;flex:auto;padding:9px}}
