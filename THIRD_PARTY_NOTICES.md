@@ -8,7 +8,7 @@ The optional panel is an independent build of [3X-UI](https://github.com/MHSanae
 v2.8.1, commit `3764ece26c7496be421f42975fe32c2f4b3b0687`. The upstream
 tag is deprecated. These are SOPR TUN builds, distributed as a separate
 executable and systemd service. Each panel archive includes its GPL v3 license.
-The corresponding [source archive](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/download/sopr-0.9.3/x-ui-v2.8.1-source.tar.gz)
+The corresponding [source archive](https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/ebc88139c120c3a6b6287a4ed0bd9b4969c6ed08/x-ui-v2.8.1-source.tar.gz)
 is available alongside the binaries and contains the pinned go.mod and go.sum.
 
 To rebuild on a build host, check out that commit and use

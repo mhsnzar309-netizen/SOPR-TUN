@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 VERSION="${SOPR_XUI_VERSION:-v2.8.1}"
-PANEL_BASE="https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/download/sopr-0.9.3"
+PANEL_BASE="https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/ebc88139c120c3a6b6287a4ed0bd9b4969c6ed08"
 XRAY_VERSION="25.9.11"
 ROOT=/usr/local/x-ui
 DB=/etc/x-ui/x-ui.db

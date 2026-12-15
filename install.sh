@@ -6,7 +6,7 @@
 # Options (after "bash -s --" when piping):
 #   --no-panel        install without the web panel (destination servers)
 #   --port N          panel port (default: a random free port)
-#   --version vX.Y.Z  install a specific release (default: latest)
+#   --version TAG     install a specific release (default: sopr-0.9.3)
 #   --binary PATH     offline install from a downloaded binary (the binary
 #                     does this itself: ./sopr-tun-linux-amd64 setup)
 #   --no-boost        skip the network boost (BBR, fq, buffers)
@@ -25,7 +25,7 @@
 set -euo pipefail
 
 REPO="mhsnzar309-netizen/SOPR-TUN"
-PANEL=1 PORT="" VERSION="latest" BINARY="" BOOST=1 MENU=1 XUI=0 PROFILE=auto
+PANEL=1 PORT="" VERSION="sopr-0.9.3" BINARY="" BOOST=1 MENU=1 XUI=0 PROFILE=auto
 INSTANCE="${SOPR_TUN_INSTANCE:-${NEOTUNNEL_INSTANCE:-}}" IFPREFIX=""
 
 while [ $# -gt 0 ]; do
@@ -298,8 +298,8 @@ if [ -n "$BINARY" ]; then
   # "sha256sum -b" ("*name"): read them either way.
   [ -f "$(dirname "$BINARY")/SHA256SUMS" ] && tr -d '\r' < "$(dirname "$BINARY")/SHA256SUMS" | sed 's/ \*/  /' | grep " $NAME\$" > "$TMP/SHA256SUMS" || true
 else
-  if [ "$VERSION" = "latest" ]; then
-    BASE="https://github.com/$REPO/releases/latest/download"
+  if [ "$VERSION" = "sopr-0.9.3" ] || [ "$VERSION" = "latest" ]; then
+    BASE="https://raw.githubusercontent.com/$REPO/packages-0.9.3"
   else
     BASE="https://github.com/$REPO/releases/download/$VERSION"
   fi
