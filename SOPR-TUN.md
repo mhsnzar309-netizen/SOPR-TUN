@@ -25,7 +25,7 @@ QUIC + mux یک رابط IP نمی‌سازد و UDP یا بسته‌های دل
 ```bash
 mkdir -p dist
 CGO_ENABLED=0 go build -trimpath \
-  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.3-sopr' \
+  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.4-sopr' \
   -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
 ```
 
@@ -34,7 +34,7 @@ CGO_ENABLED=0 go build -trimpath \
 برای سرور دارای ۱ گیگابایت رم و ۱ هسته از نسخهٔ آماده استفاده کنید. این دستور، تانل و پنل ۲.۸.۱ را با تنظیمات کم‌مصرف نصب می‌کند. با حذف `--with-xui` فقط تانل و داشبورد SOPR TUN نصب می‌شوند.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash -s -- --version sopr-0.9.3 --low-memory --with-xui
+f=$(mktemp) && curl -fL --connect-timeout 15 --max-time 60 https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.4/install.sh -o "$f" && sudo bash "$f" --low-memory --with-xui --no-menu
 ```
 
 برای سرور مقصد که پنل لازم ندارد، `--no-panel` را هم اضافه کنید. سرور اصلی را با پنل راه‌اندازی کنید و سپس فرمان اتصال مقصد را از پنل بگیرید. فرمان کاربر `sopr-tun` است؛ مسیرهای سرویس و تنظیمات قبلی برای حفظ نصب‌های موجود دست‌نخورده می‌مانند.
@@ -43,7 +43,7 @@ curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.
 
 ## به‌روزرسانی
 
-برای به‌روزرسانی دستی، دستور نصب [انتشار موردنظر](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases) را دوباره اجرا کنید. شناسهٔ این نسخه `v0.9.3-sopr` است. برای بازگشت به تنظیمات استاندارد از `--standard` به جای `--low-memory` استفاده کنید.
+برای به‌روزرسانی دستی، دستور نصب [انتشار موردنظر](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases) را دوباره اجرا کنید. شناسهٔ این نسخه `v0.9.4-sopr` است. برای بازگشت به تنظیمات استاندارد از `--standard` به جای `--low-memory` استفاده کنید.
 
 ## آزمایش
 

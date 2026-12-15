@@ -18,7 +18,7 @@ func (s *Server) xuiRoutes(m *http.ServeMux) {
 	m.HandleFunc("POST /api/xui/install", s.authed(func(w http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
 		defer cancel()
-		res, err := xui.Install(ctx)
+		res, err := xui.Install(ctx, nil)
 		reply(w, res, err)
 	}))
 	m.HandleFunc("POST /api/xui/action", s.authed(func(w http.ResponseWriter, r *http.Request) {

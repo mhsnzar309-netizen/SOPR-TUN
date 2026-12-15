@@ -5,7 +5,7 @@ set -Eeuo pipefail
 REPO="mhsnzar309-netizen/SOPR-TUN"
 BRANCH="feature/quic-stream-tunnel"
 GO_VERSION="1.25.1"
-BUILD_VERSION="v0.9.3-sopr"
+BUILD_VERSION="v0.9.4-sopr"
 
 fail() { printf 'SOPR TUN source installer: %s\n' "$*" >&2; exit 1; }
 
@@ -49,8 +49,8 @@ if [ "$profile" = auto ]; then
 fi
 if [ "$profile" = low ]; then
   printf 'Small server: installing verified binaries without compiling Go.\n'
-  curl -fLsS --retry 3 "https://raw.githubusercontent.com/$REPO/sopr-0.9.3/install.sh" -o "$WORK/install.sh"
-  bash "$WORK/install.sh" --version sopr-0.9.3 --low-memory "$@"
+  curl -fLsS --retry 2 --connect-timeout 15 --max-time 60 "https://raw.githubusercontent.com/$REPO/sopr-0.9.4/install.sh" -o "$WORK/install.sh"
+  bash "$WORK/install.sh" --version sopr-0.9.4 --low-memory "$@"
   exit 0
 fi
 

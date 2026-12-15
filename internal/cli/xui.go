@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -28,7 +29,7 @@ func xuiCmd() *cobra.Command {
 				return err
 			}
 			fmt.Println(dim("Downloading and verifying the panel and Xray Core."))
-			res, err := xui.Install(context.Background())
+			res, err := xui.Install(context.Background(), os.Stderr)
 			if err != nil {
 				return err
 			}
@@ -133,4 +134,3 @@ func printXUICredentials(c xui.Credentials) {
 	fmt.Printf("  Save these credentials now. Reset them with: sudo %s xui credentials\n", instance.Current().Command)
 	fmt.Println()
 }
-

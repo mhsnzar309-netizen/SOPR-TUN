@@ -52,16 +52,16 @@ SOPR TUN provides a blue Persian panel, network-health summaries, a list of tunn
 برای نصب SOPR TUN همراه پنل 3X-UI نسخهٔ ۲.۸.۱ روی Ubuntu یا Debian با پردازندهٔ amd64 یا arm64، دستور زیر را اجرا کنید.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash -s -- --version sopr-0.9.3 --low-memory --with-xui
+f=$(mktemp) && curl -fL --connect-timeout 15 --max-time 60 https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.4/install.sh -o "$f" && sudo bash "$f" --low-memory --with-xui --no-menu
 ```
 
 برای نصب فقط SOPR TUN و داشبورد آن، گزینهٔ `--with-xui` را حذف کنید. برای سرور مقصد بدون داشبورد از این دستور استفاده کنید.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash -s -- --version sopr-0.9.3 --low-memory --no-panel
+f=$(mktemp) && curl -fL --connect-timeout 15 --max-time 60 https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.4/install.sh -o "$f" && sudo bash "$f" --low-memory --no-panel --no-menu
 ```
 
-نصاب فایل‌های آماده را دریافت و SHA256 را بررسی می‌کند. هیچ کدی روی سرور کامپایل نمی‌شود. اگر دانلود پنل جانبی قطع شد، با `sudo sopr-tun xui install` همان مرحله را تکرار کنید.
+این دستور ابتدا نصاب را کامل دریافت می‌کند. پس از بنر باید پیام `checking memory profile` و سپس نام فایل در حال دانلود را ببینید. نصاب فایل‌های آماده را دریافت و SHA256 را بررسی می‌کند. هیچ کدی روی سرور کامپایل نمی‌شود. با `--no-menu` در پایان به خط فرمان برمی‌گردید. برای باز کردن منو `sudo sopr-tun` را اجرا کنید. اگر فقط دانلود پنل جانبی قطع شد، با `sudo sopr-tun xui install` همان مرحله را تکرار کنید.
 
 وقتی رم سیستم یا محدودیت حافظهٔ cgroup حداکثر ۱۲۸۰ MiB باشد، حالت کم‌مصرف خودکار فعال می‌شود. نصاب `install-source.sh` هم روی این سرورها به نسخهٔ آماده می‌رود. برای فعال‌سازی دستی از `--low-memory` استفاده کنید. پس از نصب، «حالت کم‌مصرف» در داشبورد مشخص است. برای برگشت به حالت عادی، نصاب را با `--standard` به جای `--low-memory` اجرا کنید. برای تغییر تنظیمات پنل جانبی هم `--with-xui` را نگه دارید.
 
@@ -78,7 +78,7 @@ git clone --branch feature/quic-stream-tunnel https://github.com/mhsnzar309-neti
 cd SOPR-TUN
 mkdir -p dist
 CGO_ENABLED=0 go build -trimpath \
-  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.3-sopr' \
+  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.4-sopr' \
   -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
 sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-boost
 ```
@@ -138,7 +138,7 @@ sudo sopr-tun xui uninstall --purge
 
 ### نصب آفلاین
 
-فایل اجرایی متناسب با معماری سرور، فایل `SHA256SUMS` و نصاب را از [انتشار SOPR TUN](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/tag/sopr-0.9.3) کنار هم بگذارید. برای amd64 از `sudo bash install.sh --binary "$PWD/sopr-tun-linux-amd64" --low-memory` استفاده کنید. برای نصب پنل جانبی یا دریافت بسته‌های سیستمی که از قبل نصب نیستند به اینترنت نیاز دارید.
+فایل اجرایی متناسب با معماری سرور، فایل `SHA256SUMS` و نصاب را از [انتشار SOPR TUN](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/tag/sopr-0.9.4) کنار هم بگذارید. برای amd64 از `sudo bash install.sh --binary "$PWD/sopr-tun-linux-amd64" --low-memory` استفاده کنید. برای نصب پنل جانبی یا دریافت بسته‌های سیستمی که از قبل نصب نیستند به اینترنت نیاز دارید.
 
 ## شروع در سه قدم
 

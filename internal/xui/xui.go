@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -87,8 +88,9 @@ func LocalStatus() Status {
 	return s
 }
 
-// Install verifies the prebuilt v2.8.1 panel and installs or upgrades the service.
-func Install(ctx context.Context) (InstallResult, error) {
+// Install verifies and installs the panel. Only the CLI streams progress.
+// The structured result on stdout can include login details and stays private.
+func Install(ctx context.Context, progress io.Writer) (InstallResult, error) {
 	var result InstallResult
 	opMu.Lock()
 	defer opMu.Unlock()
@@ -101,16 +103,17 @@ func Install(ctx context.Context) (InstallResult, error) {
 	cmd := exec.CommandContext(ctx, "bash", "-c", installScript)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.Env = append(os.Environ(), "SOPR_XUI_VERSION="+Version,
-		"SOPR_XUI_LOW_MEMORY="+strconv.FormatBool(instance.LowMemory()))
+		"SOPR_XUI_LOW_MEMORY="+strconv.FormatBool(instance.LowMemory()),
+		"SOPR_XUI_PROGRESS="+strconv.FormatBool(progress != nil))
+	if progress != nil {
+		cmd.Stderr = progress
+	}
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return result, fmt.Errorf("Xray panel installation stopped: %w", ctx.Err())
 		}
 		detail := strings.TrimSpace(stderr.String())
-		if detail == "" {
-			detail = strings.TrimSpace(stdout.String())
-		}
-		if detail != "" {
+		if progress == nil && detail != "" {
 			return result, fmt.Errorf("Xray panel installation failed: %s", tail(detail, 1600))
 		}
 		return result, fmt.Errorf("Xray panel installation failed: %w", err)

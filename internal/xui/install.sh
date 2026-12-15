@@ -10,6 +10,17 @@ DB=/etc/x-ui/x-ui.db
 say() { printf '› %s\n' "$*" >&2; }
 fail() { printf 'x-ui installer: %s\n' "$*" >&2; exit 1; }
 
+download() {
+  local opts=(-fL --retry 2 --retry-max-time 90 --connect-timeout 15
+    --speed-limit 1024 --speed-time 30 --max-time 300)
+  if [ "${SOPR_XUI_PROGRESS:-false}" = true ]; then
+    opts+=(--progress-bar)
+  else
+    opts+=(-sS)
+  fi
+  curl "${opts[@]}" "$1" -o "$2" || fail "download failed: $1"
+}
+
 [ "$(id -u)" -eq 0 ] || fail "run as root"
 [ "$VERSION" = "v2.8.1" ] || fail "only the pinned v2.8.1 panel is supported"
 [ -r /etc/os-release ] || fail "cannot identify this operating system"
@@ -32,8 +43,10 @@ esac
 for dep in curl tar gzip unzip python3; do
   if ! command -v "$dep" >/dev/null; then
     say "installing runtime tools"
-    DEBIAN_FRONTEND=noninteractive apt-get update -qq >&2
-    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y -qq ca-certificates curl tar gzip unzip python3 >&2
+    apt_opts=(-o DPkg::Lock::Timeout=60 -o Acquire::http::Timeout=30
+      -o Acquire::https::Timeout=30 -o Acquire::Retries=1)
+    DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" update -q >&2
+    DEBIAN_FRONTEND=noninteractive apt-get "${apt_opts[@]}" install --no-install-recommends -y -q ca-certificates curl tar gzip unzip python3 >&2
     break
   fi
 done
@@ -43,7 +56,7 @@ cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
 
 say "downloading prebuilt panel ${VERSION} for $ARCH"
-curl -fLsS --retry 3 --connect-timeout 20 "$PANEL_BASE/x-ui-$VERSION-linux-$ARCH.tar.gz" -o "$TMP/panel.tar.gz"
+download "$PANEL_BASE/x-ui-$VERSION-linux-$ARCH.tar.gz" "$TMP/panel.tar.gz"
 printf '%s  %s\n' "$PANEL_SHA" "$TMP/panel.tar.gz" | sha256sum -c - >&2 || fail "panel checksum mismatch"
 tar -xzf "$TMP/panel.tar.gz" --no-same-owner -C "$TMP" x-ui x-ui.service x-ui.sh LICENSE
 if [ "${SOPR_XUI_LOW_MEMORY:-false}" = true ]; then
@@ -52,7 +65,7 @@ if [ "${SOPR_XUI_LOW_MEMORY:-false}" = true ]; then
 fi
 
 say "downloading verified Xray Core ${XRAY_VERSION}"
-curl -fLsS --retry 3 "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VERSION}/${XRAY_ZIP}" -o "$TMP/xray.zip"
+download "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VERSION}/${XRAY_ZIP}" "$TMP/xray.zip"
 printf '%s  %s\n' "$XRAY_SHA" "$TMP/xray.zip" | sha256sum -c - >&2 || fail "Xray Core checksum mismatch"
 mkdir "$TMP/xray"
 unzip -q "$TMP/xray.zip" -d "$TMP/xray"
