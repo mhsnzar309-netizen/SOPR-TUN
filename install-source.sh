@@ -5,7 +5,7 @@ set -Eeuo pipefail
 REPO="mhsnzar309-netizen/SOPR-TUN"
 BRANCH="feature/quic-stream-tunnel"
 GO_VERSION="1.25.1"
-BUILD_VERSION="v0.9.2-sopr"
+BUILD_VERSION="v0.9.3-sopr"
 
 fail() { printf 'SOPR TUN source installer: %s\n' "$*" >&2; exit 1; }
 
@@ -26,13 +26,37 @@ case "$(uname -m)" in
   *) fail "amd64 and arm64 are supported" ;;
 esac
 
-command -v apt-get >/dev/null || fail "apt-get is required"
-DEBIAN_FRONTEND=noninteractive apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates curl git tar
-
 WORK=$(mktemp -d)
 cleanup() { rm -rf "$WORK"; }
 trap cleanup EXIT
+
+# Keep the existing one-liner usable on small machines. Decide before apt,
+# cloning or fetching Go. The release installer handles all other flags.
+profile=auto
+for arg in "$@"; do
+  case "$arg" in
+    --low-memory) profile=low ;;
+    --standard) profile=standard ;;
+  esac
+done
+if [ "$profile" = auto ]; then
+  if awk '/^MemTotal:/ {exit !($2 > 0 && $2 <= 1310720)}' /proc/meminfo; then profile=low; fi
+  for limit in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes; do
+    [ -r "$limit" ] || continue
+    cap=$(<"$limit")
+    if [[ "$cap" =~ ^[0-9]+$ ]] && ((cap > 0 && cap <= 1342177280)); then profile=low; fi
+  done
+fi
+if [ "$profile" = low ]; then
+  printf 'Small server: installing verified binaries without compiling Go.\n'
+  curl -fLsS --retry 3 "https://raw.githubusercontent.com/$REPO/sopr-0.9.3/install.sh" -o "$WORK/install.sh"
+  bash "$WORK/install.sh" --version sopr-0.9.3 --low-memory "$@"
+  exit 0
+fi
+
+command -v apt-get >/dev/null || fail "apt-get is required"
+DEBIAN_FRONTEND=noninteractive apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates curl git tar
 
 GO_URL="https://dl.google.com/go/go${GO_VERSION}.linux-${GOARCH}.tar.gz"
 printf 'Downloading Go %s for %s from %s…\n' "$GO_VERSION" "$ARCH" "$GO_URL"

@@ -121,7 +121,7 @@ func updateCmd() *cobra.Command {
 // an offline install needs. Flags go to the installer (--no-panel, --port).
 func setupCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:                "setup [--no-panel] [--port N] [--no-boost] [--no-menu]",
+		Use:                "setup [--low-memory] [--no-panel] [--port N] [--no-boost] [--no-menu]",
 		Short:              "Install or upgrade SOPR TUN from this file, without internet (panel, service, everything)",
 		DisableFlagParsing: true,
 		RunE: func(cmd *cobra.Command, args []string) error {

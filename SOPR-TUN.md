@@ -25,17 +25,16 @@ QUIC + mux یک رابط IP نمی‌سازد و UDP یا بسته‌های دل
 ```bash
 mkdir -p dist
 CGO_ENABLED=0 go build -trimpath \
-  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.2-sopr' \
+  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.3-sopr' \
   -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
 ```
 
 ## نصب در Ubuntu یا Debian
 
-این شاخه هنوز binary منتشرشده ندارد. باینری را از سورس بسازید یا از سیستم build منتقل کنید؛ نصاب دسترسی root می‌خواهد و اجزای شبکه و سرویس systemd را پیکربندی می‌کند.
+برای سرور دارای ۱ گیگابایت رم و ۱ هسته از نسخهٔ آماده استفاده کنید. این دستور، تانل و پنل ۲.۸.۱ را با تنظیمات کم‌مصرف نصب می‌کند. با حذف `--with-xui` فقط تانل و داشبورد SOPR TUN نصب می‌شوند.
 
 ```bash
-chmod +x dist/sopr-tun-linux-amd64
-sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-boost
+curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash -s -- --version sopr-0.9.3 --low-memory --with-xui
 ```
 
 برای سرور مقصد که پنل لازم ندارد، `--no-panel` را هم اضافه کنید. سرور اصلی را با پنل راه‌اندازی کنید و سپس فرمان اتصال مقصد را از پنل بگیرید. فرمان کاربر `sopr-tun` است؛ مسیرهای سرویس و تنظیمات قبلی برای حفظ نصب‌های موجود دست‌نخورده می‌مانند.
@@ -44,7 +43,7 @@ sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-boost
 
 ## به‌روزرسانی
 
-این شاخه هنوز در بخش GitHub Releases فایل اجرایی ندارد. build سفارشی با شناسهٔ `v0.9.2-sopr` منتشر نشده و به‌روزرسانی خودکار برای این build فعال نیست. تا وقتی نسخهٔ SOPR TUN در Releases منتشر نشده، باینری بعدی را از همین مخزن بسازید و با `install.sh --binary` نصب کنید؛ دستور `sopr-tun update` را برای جابه‌جایی نسخه‌ها به کار نبرید.
+برای به‌روزرسانی دستی، دستور نصب [انتشار موردنظر](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases) را دوباره اجرا کنید. شناسهٔ این نسخه `v0.9.3-sopr` است. برای بازگشت به تنظیمات استاندارد از `--standard` به جای `--low-memory` استفاده کنید.
 
 ## آزمایش
 

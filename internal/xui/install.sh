@@ -2,8 +2,7 @@
 set -Eeuo pipefail
 
 VERSION="${SOPR_XUI_VERSION:-v2.8.1}"
-COMMIT="3764ece26c7496be421f42975fe32c2f4b3b0687"
-GO_VERSION="1.25.1"
+PANEL_BASE="https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/download/sopr-0.9.3"
 XRAY_VERSION="25.9.11"
 ROOT=/usr/local/x-ui
 DB=/etc/x-ui/x-ui.db
@@ -12,39 +11,45 @@ say() { printf '› %s\n' "$*" >&2; }
 fail() { printf 'x-ui installer: %s\n' "$*" >&2; exit 1; }
 
 [ "$(id -u)" -eq 0 ] || fail "run as root"
-[ "$VERSION" = "v2.8.1" ] || fail "only the pinned v2.8.1 source is supported"
+[ "$VERSION" = "v2.8.1" ] || fail "only the pinned v2.8.1 panel is supported"
 [ -r /etc/os-release ] || fail "cannot identify this operating system"
 . /etc/os-release
-case "${ID:-}" in ubuntu|debian) ;; *) fail "source build currently supports Ubuntu and Debian" ;; esac
+case "${ID:-}" in ubuntu|debian) ;; *) fail "Ubuntu and Debian are supported" ;; esac
 case "$(uname -m)" in
-  x86_64|amd64) ARCH=amd64; GOARCH=amd64; GO_SHA=7716a0d940a0f6ae8e1f3b3f4f36299dc53e31b16840dbd171254312c41ca12e; XRAY_ZIP=Xray-linux-64.zip; XRAY_SHA=e3e26d15b0306401a6ec80e46bf165669c0fc2ac32626f19ad35071bd721115c ;;
-  aarch64|arm64) ARCH=arm64; GOARCH=arm64; GO_SHA=65a3e34fb2126f55b34e1edfc709121660e1be2dee6bdf405fc399a63a95a87d; XRAY_ZIP=Xray-linux-arm64-v8a.zip; XRAY_SHA=eddebc3025bb6d5d17c3c20e50edd2ecaecd01b5797b759f0a37e8e5ce2e9976 ;;
+  x86_64|amd64)
+    ARCH=amd64
+    PANEL_SHA=697fd97586b15d0b1f4ae1a18ccc6d9148d31d3babc7c547d2d20d019c9010cf
+    XRAY_ZIP=Xray-linux-64.zip
+    XRAY_SHA=e3e26d15b0306401a6ec80e46bf165669c0fc2ac32626f19ad35071bd721115c ;;
+  aarch64|arm64)
+    ARCH=arm64
+    PANEL_SHA=29b4bd51aaf4046a4041ea786e2053f90f61a7e5b72376e33476e332279f63ff
+    XRAY_ZIP=Xray-linux-arm64-v8a.zip
+    XRAY_SHA=eddebc3025bb6d5d17c3c20e50edd2ecaecd01b5797b759f0a37e8e5ce2e9976 ;;
   *) fail "only amd64 and arm64 are supported" ;;
 esac
 
-command -v apt-get >/dev/null || fail "apt-get is required"
-say "installing build tools"
-DEBIAN_FRONTEND=noninteractive apt-get update -qq >&2
-DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates curl git gcc libc6-dev tar unzip python3 >&2
+for dep in curl tar gzip unzip python3; do
+  if ! command -v "$dep" >/dev/null; then
+    say "installing runtime tools"
+    DEBIAN_FRONTEND=noninteractive apt-get update -qq >&2
+    DEBIAN_FRONTEND=noninteractive apt-get install --no-install-recommends -y -qq ca-certificates curl tar gzip unzip python3 >&2
+    break
+  fi
+done
 
-TMP=$(mktemp -d)
+TMP=$(mktemp -d /var/tmp/sopr-xui.XXXXXXXX)
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT
 
-say "downloading verified Go ${GO_VERSION} toolchain"
-curl -fLsS --retry 3 "https://go.dev/dl/go${GO_VERSION}.linux-${GOARCH}.tar.gz" -o "$TMP/go.tar.gz"
-printf '%s  %s\n' "$GO_SHA" "$TMP/go.tar.gz" | sha256sum -c - >&2 || fail "Go toolchain checksum mismatch"
-mkdir "$TMP/toolchain"
-tar -xzf "$TMP/go.tar.gz" -C "$TMP/toolchain"
-export PATH="$TMP/toolchain/go/bin:$PATH"
-export GOPATH="$TMP/gopath" GOCACHE="$TMP/gocache" GOTOOLCHAIN=local CGO_ENABLED=1
-
-say "fetching pinned source ${VERSION}"
-git clone --quiet --filter=blob:none --depth=1 --branch "$VERSION" https://github.com/MHSanaei/3x-ui.git "$TMP/source"
-[ "$(git -C "$TMP/source" rev-parse HEAD)" = "$COMMIT" ] || fail "the v2.8.1 tag does not match its pinned source commit"
-
-say "building the panel"
-(cd "$TMP/source" && go build -trimpath -ldflags "-w -s -X x-ui/config.version=${VERSION}" -o "$TMP/x-ui" main.go)
+say "downloading prebuilt panel ${VERSION} for $ARCH"
+curl -fLsS --retry 3 --connect-timeout 20 "$PANEL_BASE/x-ui-$VERSION-linux-$ARCH.tar.gz" -o "$TMP/panel.tar.gz"
+printf '%s  %s\n' "$PANEL_SHA" "$TMP/panel.tar.gz" | sha256sum -c - >&2 || fail "panel checksum mismatch"
+tar -xzf "$TMP/panel.tar.gz" --no-same-owner -C "$TMP" x-ui x-ui.service x-ui.sh LICENSE
+if [ "${SOPR_XUI_LOW_MEMORY:-false}" = true ]; then
+  # Xray inherits these variables. The soft target applies to each process.
+  sed -i '/^\[Service\]$/a Environment=GOMAXPROCS=1 GOMEMLIMIT=160MiB' "$TMP/x-ui.service"
+fi
 
 say "downloading verified Xray Core ${XRAY_VERSION}"
 curl -fLsS --retry 3 "https://github.com/XTLS/Xray-core/releases/download/v${XRAY_VERSION}/${XRAY_ZIP}" -o "$TMP/xray.zip"
@@ -81,9 +86,10 @@ install -m 755 "$TMP/xray/xray" "$ROOT/bin/xray-linux-$ARCH"
 for data in geoip.dat geosite.dat; do
   [ ! -f "$TMP/xray/$data" ] || install -m 644 "$TMP/xray/$data" "$ROOT/bin/$data"
 done
-install -m 644 "$TMP/source/x-ui.service" /etc/systemd/system/x-ui.service
-install -m 755 "$TMP/source/x-ui.sh" "$ROOT/x-ui.sh"
-install -m 755 "$TMP/source/x-ui.sh" /usr/bin/x-ui
+install -m 644 "$TMP/x-ui.service" /etc/systemd/system/x-ui.service
+install -m 644 "$TMP/LICENSE" "$ROOT/LICENSE"
+install -m 755 "$TMP/x-ui.sh" "$ROOT/x-ui.sh"
+install -m 755 "$TMP/x-ui.sh" /usr/bin/x-ui
 if [ "$FRESH" = 1 ]; then
   "$ROOT/x-ui" migrate >&2
   "$ROOT/x-ui" setting -username "$USERNAME" -password "$PASSWORD" -port "$PORT" -webBasePath "$BASE_PATH" >&2

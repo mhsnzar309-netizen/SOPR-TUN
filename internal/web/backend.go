@@ -198,18 +198,19 @@ type NodeInfo struct {
 	// isn't Address (see manage.OtherAddress); Follows: the daemon moves
 	// Address and the tunnels to a new IP by itself (it is on this
 	// server's interface).
-	Detected string     `json:"detected,omitempty"`
-	Follows  bool       `json:"follows,omitempty"`
-	AESNI    bool       `json:"aes_ni"`
-	Version  string     `json:"version"`
-	Arch     string     `json:"arch"`
-	Key      string     `json:"key"`
-	Uptime   int64      `json:"uptime_s"`
-	Load     [3]float64 `json:"load"`
-	CPUs     int        `json:"cpus"`
-	MemTotal uint64     `json:"mem_total"`
-	MemUsed  uint64     `json:"mem_used"`
-	BBR      bool       `json:"bbr"`
+	Detected  string     `json:"detected,omitempty"`
+	Follows   bool       `json:"follows,omitempty"`
+	AESNI     bool       `json:"aes_ni"`
+	Version   string     `json:"version"`
+	Arch      string     `json:"arch"`
+	Key       string     `json:"key"`
+	Uptime    int64      `json:"uptime_s"`
+	Load      [3]float64 `json:"load"`
+	CPUs      int        `json:"cpus"`
+	MemTotal  uint64     `json:"mem_total"`
+	MemUsed   uint64     `json:"mem_used"`
+	LowMemory bool       `json:"low_memory,omitempty"`
+	BBR       bool       `json:"bbr"`
 	// NIC is the public interface: what the datacenter counts. Rx is the
 	// incoming traffic, usually the billed direction.
 	NIC string `json:"nic,omitempty"`

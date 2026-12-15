@@ -16,13 +16,14 @@ import (
 	"github.com/quic-go/quic-go"
 
 	"neotunnel/internal/config"
+	"neotunnel/internal/instance"
 	"neotunnel/internal/tcptun"
 )
 
 const quicALPN = "sopr-tun/1"
 
 func quicConfig() *quic.Config {
-	return &quic.Config{
+	c := &quic.Config{
 		HandshakeIdleTimeout:           10 * time.Second,
 		MaxIdleTimeout:                 45 * time.Second,
 		KeepAlivePeriod:                15 * time.Second,
@@ -33,6 +34,13 @@ func quicConfig() *quic.Config {
 		InitialConnectionReceiveWindow: 4 << 20,
 		MaxConnectionReceiveWindow:     8 << 20,
 	}
+	if instance.LowMemory() {
+		c.InitialStreamReceiveWindow = 128 << 10
+		c.MaxStreamReceiveWindow = 512 << 10
+		c.InitialConnectionReceiveWindow = 1 << 20
+		c.MaxConnectionReceiveWindow = 4 << 20
+	}
+	return c
 }
 
 func quicClientTLS(sni string) *tls.Config {

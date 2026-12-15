@@ -47,21 +47,25 @@ SOPR TUN provides a blue Persian panel, network-health summaries, a list of tunn
 
 ## ساخت و نصب از این شاخه
 
-### نصب یک‌خطی
+### نصب یک‌خطی برای ۱ گیگابایت رم و ۱ هسته
 
-روی Ubuntu یا Debian با معماری amd64 یا arm64، این دستور نسخهٔ همین شاخه را می‌سازد و نصب می‌کند:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/feature/quic-stream-tunnel/install-source.sh | sudo bash
-```
-
-برای نصب هم‌زمان پنل Xray نسخهٔ 2.8.1:
+برای نصب SOPR TUN همراه پنل 3X-UI نسخهٔ ۲.۸.۱ روی Ubuntu یا Debian با پردازندهٔ amd64 یا arm64، دستور زیر را اجرا کنید.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/feature/quic-stream-tunnel/install-source.sh | sudo bash -s -- --with-xui
+curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash -s -- --version sopr-0.9.3 --low-memory --with-xui
 ```
 
-نصاب ابزار build و Go 1.25.1 را دریافت و checksum را بررسی می‌کند؛ اگر دانلود Go در دسترس نباشد، بستهٔ Go سیستم را نصب می‌کند و حداقل نسخهٔ 1.23 را می‌سنجد. دریافت ماژول‌ها از چند proxy با fallback انجام می‌شود و کامپایل تک‌پردازه‌ای است تا RAM کمتری مصرف کند. سپس کد شاخه را می‌سازد و نصب می‌کند. برای سرور مقصد بدون پنل وب، `--no-panel` را به دستور اضافه کنید.
+برای نصب فقط SOPR TUN و داشبورد آن، گزینهٔ `--with-xui` را حذف کنید. برای سرور مقصد بدون داشبورد از این دستور استفاده کنید.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash -s -- --version sopr-0.9.3 --low-memory --no-panel
+```
+
+نصاب فایل‌های آماده را دریافت و SHA256 را بررسی می‌کند. هیچ کدی روی سرور کامپایل نمی‌شود. اگر دانلود پنل جانبی قطع شد، با `sudo sopr-tun xui install` همان مرحله را تکرار کنید.
+
+وقتی رم سیستم یا محدودیت حافظهٔ cgroup حداکثر ۱۲۸۰ MiB باشد، حالت کم‌مصرف خودکار فعال می‌شود. نصاب `install-source.sh` هم روی این سرورها به نسخهٔ آماده می‌رود. برای فعال‌سازی دستی از `--low-memory` استفاده کنید. پس از نصب، «حالت کم‌مصرف» در داشبورد مشخص است. برای برگشت به حالت عادی، نصاب را با `--standard` به جای `--low-memory` اجرا کنید. برای تغییر تنظیمات پنل جانبی هم `--with-xui` را نگه دارید.
+
+در این حالت هر سرویس با `GOMAXPROCS=1` اجرا می‌شود. هدف نرم حافظهٔ Go برای تانل ۱۹۲ MiB و برای هرکدام از پنل جانبی و Xray برابر ۱۶۰ MiB است. اندازهٔ بافرهای دریافت کوچک‌تر می‌شود و نصاب تنظیمات Boost را اعمال نمی‌کند. تنظیمات قبلی شبکه باقی می‌مانند. این مقادیر سقف سخت حافظه نیستند. مصرف رم به تعداد اتصال‌ها، نوع تانل و تنظیمات پنل بستگی دارد و سرعت مسیرهای پرتأخیر ممکن است کمتر شود.
 
 ### ساخت دستی
 
@@ -74,7 +78,7 @@ git clone --branch feature/quic-stream-tunnel https://github.com/mhsnzar309-neti
 cd SOPR-TUN
 mkdir -p dist
 CGO_ENABLED=0 go build -trimpath \
-  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.2-sopr' \
+  -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.3-sopr' \
   -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
 sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-boost
 ```
@@ -128,13 +132,13 @@ sudo sopr-tun xui uninstall       # پایگاه داده را نگه می‌د�
 sudo sopr-tun xui uninstall --purge
 ```
 
-این تگ منسوخ شده و فایل رسمی نصب ندارد؛ نصب‌کننده سورس همان نسخه را با commit ثابت می‌سازد. ساخت به Go 1.25.1 نیاز دارد و فعلاً روی Ubuntu/Debian با معماری amd64 و arm64 فعال است. نصب پنل، ابزارهای build را موقت می‌گیرد و چند دقیقه طول می‌کشد. حساب ورود تازه فقط یک بار نمایش داده می‌شود؛ دستور `xui credentials` رمز را عوض می‌کند و دوباره نشان می‌دهد.
+سازنده، تگ ۲.۸.۱ را منسوخ اعلام کرده است. فایل‌های آمادهٔ پنل از سورس همان نسخه در پروژهٔ SOPR TUN ساخته شده‌اند. [جزئیات ساخت و مجوز](THIRD_PARTY_NOTICES.md) را ببینید. اطلاعات ورود جدید فقط یک بار نمایش داده می‌شود. دستور `sopr-tun xui credentials` نام کاربری و رمز جدید می‌سازد.
 
 نسخهٔ `v2.8.1` در upstream به‌عنوان deprecated علامت خورده و راهنمای همان پروژه استفاده در محیط production را توصیه نمی‌کند. اعلان‌های مجوز اجزای اختیاری در [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) هستند.
 
 ### نصب آفلاین
 
-باینری را بسازید یا از سیستم build به سرور با `scp` منتقل کنید، سپس همان دستور `install.sh --binary /path/to/sopr-tun-linux-amd64` را اجرا کنید. پس از انتشار فایل‌های رسمی در [Releases](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases)، می‌توان از نصاب آنلاین و checksum انتشار استفاده کرد.
+فایل اجرایی متناسب با معماری سرور، فایل `SHA256SUMS` و نصاب را از [انتشار SOPR TUN](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/tag/sopr-0.9.3) کنار هم بگذارید. برای amd64 از `sudo bash install.sh --binary "$PWD/sopr-tun-linux-amd64" --low-memory` استفاده کنید. برای نصب پنل جانبی یا دریافت بسته‌های سیستمی که از قبل نصب نیستند به اینترنت نیاز دارید.
 
 ## شروع در سه قدم
 

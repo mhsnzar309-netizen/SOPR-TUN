@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SOPR TUN installer for Ubuntu / Debian.
 #
-#   curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/main/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/sopr-0.9.3/install.sh | sudo bash
 #
 # Options (after "bash -s --" when piping):
 #   --no-panel        install without the web panel (destination servers)
@@ -11,7 +11,9 @@
 #                     does this itself: ./sopr-tun-linux-amd64 setup)
 #   --no-boost        skip the network boost (BBR, fq, buffers)
 #   --no-menu         don't open the menu when done
-#   --with-xui        also build and install the Xray panel (v2.8.1)
+#   --with-xui        also install the prebuilt Xray panel (v2.8.1)
+#   --low-memory      one CPU, smaller buffers, no boost (auto up to 1280 MiB)
+#   --standard        restore the standard settings for this instance
 #   --instance NAME   install a second, isolated SOPR TUN beside the default
 #                     one (also SOPR_TUN_INSTANCE=NAME): its own program
 #                     (sopr-tun-NAME), service, state, interfaces, tables,
@@ -23,7 +25,7 @@
 set -euo pipefail
 
 REPO="mhsnzar309-netizen/SOPR-TUN"
-PANEL=1 PORT="" VERSION="latest" BINARY="" BOOST=1 MENU=1 XUI=0
+PANEL=1 PORT="" VERSION="latest" BINARY="" BOOST=1 MENU=1 XUI=0 PROFILE=auto
 INSTANCE="${SOPR_TUN_INSTANCE:-${NEOTUNNEL_INSTANCE:-}}" IFPREFIX=""
 
 while [ $# -gt 0 ]; do
@@ -35,9 +37,11 @@ while [ $# -gt 0 ]; do
     --no-boost) BOOST=0 ;;
     --no-menu) MENU=0 ;;
     --with-xui) XUI=1 ;;
+    --low-memory) PROFILE=low ;;
+    --standard) PROFILE=standard ;;
     --instance) INSTANCE="$2"; shift ;;
     --ifprefix) IFPREFIX="$2"; shift ;;
-    -h|--help) sed -n '2,23p' "$0" 2>/dev/null || true; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -269,6 +273,21 @@ if [ -e "$ALIAS" ] || [ -L "$ALIAS" ]; then
 fi
 
 neo_banner "installer"; echo
+if [ "$PROFILE" = auto ]; then
+  # A container may see the host's RAM in /proc/meminfo.
+  if [ -f "$STATE/low-memory" ] || awk '/^MemTotal:/ {exit !($2 > 0 && $2 <= 1310720)}' /proc/meminfo; then
+    PROFILE=low
+  fi
+  for limit in /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory/memory.limit_in_bytes; do
+    [ -r "$limit" ] || continue
+    cap=$(<"$limit")
+    if [[ "$cap" =~ ^[0-9]+$ ]] && ((cap > 0 && cap <= 1342177280)); then PROFILE=low; fi
+  done
+fi
+if [ "$PROFILE" = low ]; then
+  BOOST=0
+  step "Low memory: 1 CPU, smaller buffers, no network boost"
+fi
 [ -n "$INSTANCE" ] && printf '  %sinstance %s: beside the default SOPR TUN, sharing nothing with it%s\n\n' "$c_dim" "$INSTANCE" "$c_0"
 
 # 1. Binary ---------------------------------------------------------------
@@ -341,6 +360,13 @@ if [ -n "$INSTANCE" ]; then
 fi
 ok "$CMD $(NT version) installed"
 
+if [ "$PROFILE" = low ]; then
+  mkdir -p -m 700 "$STATE"
+  touch "$STATE/low-memory"
+elif [ "$PROFILE" = standard ]; then
+  rm -f "$STATE/low-memory"
+fi
+
 # A named instance leaves the tuning to the default one when it has it.
 if [ "$BOOST" = 1 ] && { [ -z "$INSTANCE" ] || [ ! -f /etc/sysctl.d/90-neotunnel.conf ]; }; then
   NT boost >/dev/null 2>&1 && ok "network boost applied (BBR, fq, buffers)" || true
@@ -363,11 +389,6 @@ NT install >/dev/null
 ok "service running (systemd unit: $UNIT)"
 [ "$UPGRADE" = 1 ] && ok "upgrade complete; configuration kept"
 ln -sfn "$BIN" "$ALIAS"
-
-if [ "$XUI" = 1 ]; then
-  step "building the Xray panel v2.8.1 from its pinned source (this can take several minutes)"
-  NT xui install || die "SOPR TUN is installed, but the Xray panel did not finish installing; retry with: sudo $CMD xui install"
-fi
 
 # Postflight for a new named instance: every service that ran before still
 # runs and every TCP listener still listens; otherwise it is taken away.
@@ -403,6 +424,12 @@ if [ "$PANEL" = 1 ]; then
 fi
 printf '  Manage everything from the terminal with: %s%s%s\n' "$c_b" "$CMD" "$c_0"
 printf '  Releases: %shttps://github.com/mhsnzar309-netizen/SOPR-TUN/releases%s\n\n' "$c_b" "$c_0"
+
+# Show the main login before the optional install, even if its download fails.
+if [ "$XUI" = 1 ]; then
+  step "installing the prebuilt Xray panel v2.8.1"
+  NT xui install || die "SOPR TUN is installed, but the Xray panel did not finish installing; retry with: sudo $CMD xui install"
+fi
 
 # 5. Menu -----------------------------------------------------------------
 # Open the menu on the user's terminal (stdin is this script when piped).

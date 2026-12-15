@@ -44,6 +44,7 @@ import (
 	"github.com/xtaci/smux"
 
 	"neotunnel/internal/config"
+	"neotunnel/internal/instance"
 )
 
 // Spec is one connection tunnel's end on this server.
@@ -113,6 +114,10 @@ func smuxConfig() *smux.Config {
 	c.MaxFrameSize = 16 << 10
 	c.MaxReceiveBuffer = 32 << 20
 	c.MaxStreamBuffer = 4 << 20
+	if instance.LowMemory() {
+		c.MaxReceiveBuffer = 4 << 20
+		c.MaxStreamBuffer = 512 << 10
+	}
 	c.KeepAliveInterval = 10 * time.Second
 	c.KeepAliveTimeout = 40 * time.Second
 	return c

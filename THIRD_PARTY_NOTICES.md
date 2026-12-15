@@ -4,16 +4,19 @@ SOPR TUN's own license and required copyright notice are in [LICENSE](LICENSE).
 
 ## Xray panel v2.8.1
 
-The optional Xray panel is built at install time from the `v2.8.1` source tag of
-[3X-UI](https://github.com/MHSanaei/3x-ui). The upstream source is licensed
-under GNU GPL v3.0; its full license is included in the source checkout that
-the installer fetches. SOPR TUN keeps the panel as a separate executable and
-systemd service and does not bundle or modify its web assets.
+The optional panel is an independent build of [3X-UI](https://github.com/MHSanaei/3x-ui)
+v2.8.1, commit `3764ece26c7496be421f42975fe32c2f4b3b0687`. The upstream
+tag is deprecated. These are SOPR TUN builds, distributed as a separate
+executable and systemd service. Each panel archive includes its GPL v3 license.
+The corresponding [source archive](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases/download/sopr-0.9.3/x-ui-v2.8.1-source.tar.gz)
+is available alongside the binaries and contains the pinned go.mod and go.sum.
 
-The requested tag is marked deprecated upstream and has no official Linux
-release archives. The installer therefore builds the pinned source commit
-`3764ece26c7496be421f42975fe32c2f4b3b0687` and separately downloads Xray Core
-`v25.9.11`, checking both tool archives against published SHA-256 digests.
+To rebuild on a build host, check out that commit and use
+`bash scripts/package-panel.sh amd64 /path/to/3x-ui dist`. The release uses
+Go 1.27.5 with CGO enabled, GCC on Linux amd64 and Zig 0.14.1
+(`CC="zig cc -target aarch64-linux-musl"`) for the arm64 build.
+The installer verifies both the panel archive and the separate Xray Core
+download against SHA-256 values pinned in `internal/xui/install.sh`.
 
 ## Xray Core
 

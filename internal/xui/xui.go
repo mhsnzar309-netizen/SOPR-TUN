@@ -17,16 +17,18 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"neotunnel/internal/instance"
 )
 
 var opMu sync.Mutex
 
 const (
-	Version   = "v2.8.1"
-	Bin       = "/usr/local/x-ui/x-ui"
+	Version    = "v2.8.1"
+	Bin        = "/usr/local/x-ui/x-ui"
 	InstallDir = "/usr/local/x-ui"
-	Service   = "x-ui"
-	DBPath    = "/etc/x-ui/x-ui.db"
+	Service    = "x-ui"
+	DBPath     = "/etc/x-ui/x-ui.db"
 )
 
 // Status describes the local panel without revealing its login credentials.
@@ -51,7 +53,7 @@ type Credentials struct {
 type InstallResult struct {
 	Status      Status       `json:"status"`
 	Credentials *Credentials `json:"credentials,omitempty"`
-	Preserved   bool          `json:"preserved"`
+	Preserved   bool         `json:"preserved"`
 }
 
 // LocalStatus reads the service and settings from this server.
@@ -85,7 +87,7 @@ func LocalStatus() Status {
 	return s
 }
 
-// Install builds the pinned v2.8.1 tag and installs or upgrades the service.
+// Install verifies the prebuilt v2.8.1 panel and installs or upgrades the service.
 func Install(ctx context.Context) (InstallResult, error) {
 	var result InstallResult
 	opMu.Lock()
@@ -98,7 +100,8 @@ func Install(ctx context.Context) (InstallResult, error) {
 	var stdout, stderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, "bash", "-c", installScript)
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	cmd.Env = append(os.Environ(), "SOPR_XUI_VERSION="+Version)
+	cmd.Env = append(os.Environ(), "SOPR_XUI_VERSION="+Version,
+		"SOPR_XUI_LOW_MEMORY="+strconv.FormatBool(instance.LowMemory()))
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return result, fmt.Errorf("Xray panel installation stopped: %w", ctx.Err())
@@ -242,4 +245,3 @@ func tail(s string, n int) string {
 	}
 	return s[len(s)-n:]
 }
-

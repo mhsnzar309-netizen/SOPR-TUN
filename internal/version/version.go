@@ -14,7 +14,7 @@ var Version = "dev"
 const (
 	Repo       = "mhsnzar309-netizen/SOPR-TUN"
 	RepoURL    = "https://github.com/" + Repo
-	InstallURL = "https://raw.githubusercontent.com/" + Repo + "/main/install.sh"
+	InstallURL = "https://raw.githubusercontent.com/" + Repo + "/feature/quic-stream-tunnel/install.sh"
 	// Channel is where SOPR TUN publishes releases.
 	Channel = RepoURL + "/releases"
 )

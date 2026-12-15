@@ -22,12 +22,12 @@ func xuiCmd() *cobra.Command {
 	})
 	cmd.AddCommand(&cobra.Command{
 		Use:   "install",
-		Short: "Build and install the pinned v2.8.1 panel",
+		Short: "Install the prebuilt v2.8.1 panel",
 		RunE: func(*cobra.Command, []string) error {
 			if err := requireRoot(); err != nil {
 				return err
 			}
-			fmt.Println(dim("Building the panel from its pinned source. This can take several minutes."))
+			fmt.Println(dim("Downloading and verifying the panel and Xray Core."))
 			res, err := xui.Install(context.Background())
 			if err != nil {
 				return err

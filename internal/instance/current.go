@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 )
 
 // The instance this process runs as, decided before any other package's
@@ -41,6 +42,13 @@ func executable() string {
 // environment names an invalid instance, it is that name with no usable
 // names: Err says why, and the program stops before doing anything.
 func Current() *Instance { return cur }
+
+// LowMemory persists per instance across upgrades, restarts and CLI calls.
+// A change takes effect on the next daemon start.
+var LowMemory = sync.OnceValue(func() bool {
+	_, err := os.Stat(filepath.Join(Current().Dir, "low-memory"))
+	return err == nil
+})
 
 // Err is why the instance named on the command line or in the environment
 // can't be used (nil when it can).

@@ -87,6 +87,10 @@ func Install() error {
 	}
 	exe, _ = filepath.EvalSymlinks(exe)
 	want := Unit(instance.Current(), exe)
+	if instance.LowMemory() {
+		// Soft GC target. Keep space for the panel, Xray and kernel buffers.
+		want = strings.Replace(want, "[Service]\n", "[Service]\nEnvironment=GOMAXPROCS=1 GOMEMLIMIT=192MiB\n", 1)
+	}
 	if cur, _ := os.ReadFile(unitPath); string(cur) != want {
 		if err := os.WriteFile(unitPath, []byte(want), 0o644); err != nil {
 			return err

@@ -4,6 +4,8 @@ import (
 	"syscall"
 
 	"golang.org/x/sys/unix"
+
+	"neotunnel/internal/instance"
 )
 
 // SocketBuffer is the send and receive buffer size of a tunnel's socket. Big
@@ -19,6 +21,9 @@ const SocketBuffer = 8 << 20
 // ignore that limit (they need root, which the daemon has), so the plain ones
 // are only the fallback.
 func SetBuffers(sc syscall.Conn, n int) error {
+	if instance.LowMemory() {
+		n = min(n, 2<<20)
+	}
 	rc, err := sc.SyscallConn()
 	if err != nil {
 		return err

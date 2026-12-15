@@ -897,7 +897,7 @@
       <div class="node-top">
         <h2 class="node-name">${n.label || n.name}</h2>
         <div>${n.bbr ? html`<span class="node-pill"><i></i>BBR فعال</span>` : html`<a class="node-pill warn" href="#/settings" data-act="goto-sec" data-sec="net">BBR خاموش است</a>`}</div>
-        <div class="node-meta"><span class="ltr">${n.address || "-"}</span> · ${n.cpus} هسته · ${fmtBytes(n.mem_total)}${masters().length ? ` · مدیریت از ${masters().map((m) => m.name).join("، ")}` : ""}</div>
+        <div class="node-meta"><span class="ltr">${n.address || "-"}</span> · ${n.cpus} هسته · ${fmtBytes(n.mem_total)}${n.low_memory ? " · حالت کم‌مصرف" : ""}${masters().length ? ` · مدیریت از ${masters().map((m) => m.name).join("، ")}` : ""}</div>
       </div>
       <div class="node-foot">
         <span class="k">به‌روزرسانی زنده</span>
@@ -1986,12 +1986,12 @@
     const X = S.xui, s = X.status;
     if (!s && !X.error) { loadXUI(); return html`<div class="panel"><div class="empty"><i class="spin"></i><b>در حال بررسی سرویس Xray…</b></div></div>`; }
     if (!s) return html`<div class="note bad">${X.error}<button class="btn sm" data-act="xui-refresh" style="margin-inline-start:8px">تلاش دوباره</button></div>`;
-    if (X.busy) return html`<div class="panel"><div class="empty"><i class="spin"></i><b>${X.busy}</b>ساخت نسخهٔ 2.8.1 از سورس و راه‌اندازی سرویس ممکن است چند دقیقه طول بکشد.</div></div>`;
+    if (X.busy) return html`<div class="panel"><div class="empty"><i class="spin"></i><b>${X.busy}</b>دریافت فایل‌ها و راه‌اندازی سرویس ممکن است چند دقیقه طول بکشد.</div></div>`;
     const open = xuiURL(), running = s.running;
     if (!s.installed) return html`<section class="panel xui-hero"><div class="in">
       <div class="xui-mark">${I.cpu(34)}</div><div class="xui-copy"><h2>پنل Xray در SOPR TUN</h2><p>از یک نصب‌کننده، سرویس تانل‌ها و پنل Xray را کنار هم مدیریت کنید. پنل Xray با پورت تصادفی و مسیر ورود خصوصی نصب می‌شود؛ داده‌هایش در سرویس مستقل خودش می‌ماند.</p>
       <div class="xui-facts"><span>نسخهٔ ثابت <b class="ltr">2.8.1</b></span><span>معماری <b class="ltr">amd64 / arm64</b></span><span>نیاز نصب <b>Ubuntu / Debian</b></span></div>
-      <div class="note warn">نسخهٔ 2.8.1 منسوخ شده و سازندهٔ آن استفاده در محیط production را توصیه نمی‌کند. فایل آمادهٔ این نسخه در دسترس نیست؛ نصب‌کننده سورس نسخهٔ ثابت را می‌گیرد، checksum ابزارهای build را می‌سنجد و پنل را روی همین سرور می‌سازد.</div>
+      <div class="note warn">سازنده، نسخهٔ 2.8.1 را منسوخ اعلام کرده است. نصب‌کننده فایل آمادهٔ این نسخه را از مخزن SOPR TUN می‌گیرد و پیش از نصب، صحت فایل‌ها را بررسی می‌کند.</div>
       <button class="btn primary" data-act="xui-install">${I.download(16)} نصب پنل Xray 2.8.1</button></div>
     </div></section>`;
     return html`<div class="xui-layout">
@@ -4063,10 +4063,10 @@
     "update-check"() { S.upd = null; draw(); loadUpdate(true); },
     "xui-refresh"() { loadXUI(true); },
     "xui-install"() {
-      openModal(() => confirmView("نصب پنل Xray 2.8.1", html`سورس نسخهٔ ثابت ساخته و یک سرویس جداگانه نصب می‌شود. ابزارهای build به‌صورت موقت دانلود می‌شوند و پایگاه دادهٔ موجود تغییر نمی‌کند. ادامه می‌دهید؟`, "xui-install-go", {}, "ساخت و نصب", I.download));
+      openModal(() => confirmView("نصب پنل Xray 2.8.1", html`پنل به‌صورت سرویس مستقل نصب می‌شود. اگر قبلاً نصب شده باشد، تنظیمات و حساب‌های موجود حفظ می‌شوند. ادامه می‌دهید؟`, "xui-install-go", {}, "نصب", I.download));
     },
     async "xui-install-go"() {
-      closeModal(); S.xui.busy = "در حال آماده‌سازی ابزارها و ساخت پنل Xray 2.8.1"; S.xui.error = ""; draw();
+      closeModal(); S.xui.busy = "در حال دریافت و نصب پنل Xray 2.8.1"; S.xui.error = ""; draw();
       try {
         const r = await api("POST", "xui/install");
         S.xui.status = r.status; S.xui.credentials = r.credentials || null; S.xui.busy = "";

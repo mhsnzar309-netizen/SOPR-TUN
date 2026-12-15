@@ -5,11 +5,14 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+
+	"neotunnel/internal/instance"
 )
 
 // readSystem fills load, memory and uptime from /proc (zeros elsewhere).
 func readSystem(n *NodeInfo) {
 	n.CPUs = runtime.NumCPU()
+	n.LowMemory = instance.LowMemory()
 	if b, err := os.ReadFile("/proc/loadavg"); err == nil {
 		f := strings.Fields(string(b))
 		for i := 0; i < 3 && i < len(f); i++ {
