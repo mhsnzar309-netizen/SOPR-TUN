@@ -193,7 +193,7 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" "$BASE/api/traffic/reset" -d '
 | `health` | `down`، `bad`، `ok` | قطعی، افت شدید یا سالم شدن تانل |
 | `failover` | | پورت‌ها به تانل پشتیبان رفتند یا برگشتند |
 
-هدر `X-NeoTunnel-Signature: sha256=<hex>` امضای HMAC-SHA256 بدنه با رمز شماست. همیشه بررسی‌اش کنید:
+هدر `X-SOPR TUN-Signature: sha256=<hex>` امضای HMAC-SHA256 بدنه با رمز شماست. همیشه بررسی‌اش کنید:
 
 ```python
 import hmac, hashlib
