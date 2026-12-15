@@ -47,7 +47,25 @@ SOPR TUN provides a blue Persian panel, network-health summaries, a list of tunn
 
 ## ساخت و نصب از این شاخه
 
-برای این شاخه هنوز فایل binary در بخش Releases منتشر نشده است. با Go 1.23 یا جدیدتر، روی سرور لینوکسی یا یک سیستم build، سورس را بگیرید و باینری بسازید:
+### نصب یک‌خطی
+
+روی Ubuntu یا Debian با معماری amd64 یا arm64، این دستور نسخهٔ همین شاخه را می‌سازد و نصب می‌کند:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/feature/quic-stream-tunnel/install-source.sh | sudo bash
+```
+
+برای نصب هم‌زمان پنل Xray نسخهٔ 2.8.1:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/feature/quic-stream-tunnel/install-source.sh | sudo bash -s -- --with-xui
+```
+
+نصاب ابزار build و Go 1.25.1 را دریافت و checksum را بررسی می‌کند؛ سپس کد شاخه را می‌سازد و نصب می‌کند. برای سرور مقصد بدون پنل وب، `--no-panel` را به دستور اضافه کنید.
+
+### ساخت دستی
+
+با Go 1.23 یا جدیدتر، روی سرور لینوکسی یا یک سیستم build، سورس را بگیرید و باینری بسازید:
 
 </div>
 

@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Build and install the current SOPR TUN source branch on Ubuntu or Debian.
+set -Eeuo pipefail
+
+REPO="mhsnzar309-netizen/SOPR-TUN"
+BRANCH="feature/quic-stream-tunnel"
+GO_VERSION="1.25.1"
+BUILD_VERSION="v0.9.2-sopr"
+
+fail() { printf 'SOPR TUN source installer: %s\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || fail "run with sudo"
+[ -r /etc/os-release ] || fail "cannot identify this operating system"
+. /etc/os-release
+case "${ID:-}" in ubuntu|debian) ;; *) fail "Ubuntu and Debian are supported" ;; esac
+
+case "$(uname -m)" in
+  x86_64|amd64)
+    ARCH=amd64 GOARCH=amd64
+    GO_SHA=7716a0d940a0f6ae8e1f3b3f4f36299dc53e31b16840dbd171254312c41ca12e
+    ;;
+  aarch64|arm64)
+    ARCH=arm64 GOARCH=arm64
+    GO_SHA=65a3e34fb2126f55b34e1edfc709121660e1be2dee6bdf405fc399a63a95a87d
+    ;;
+  *) fail "amd64 and arm64 are supported" ;;
+esac
+
+command -v apt-get >/dev/null || fail "apt-get is required"
+DEBIAN_FRONTEND=noninteractive apt-get update -qq
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq ca-certificates curl git tar
+
+WORK=$(mktemp -d)
+cleanup() { rm -rf "$WORK"; }
+trap cleanup EXIT
+
+printf 'Downloading Go %s for %s…\n' "$GO_VERSION" "$ARCH"
+curl -fLsS --retry 3 "https://go.dev/dl/go${GO_VERSION}.linux-${GOARCH}.tar.gz" -o "$WORK/go.tar.gz"
+printf '%s  %s\n' "$GO_SHA" "$WORK/go.tar.gz" | sha256sum -c - || fail "Go checksum mismatch"
+mkdir "$WORK/toolchain"
+tar -xzf "$WORK/go.tar.gz" -C "$WORK/toolchain"
+export PATH="$WORK/toolchain/go/bin:$PATH"
+export GOPATH="$WORK/gopath" GOCACHE="$WORK/gocache" GOTOOLCHAIN=local CGO_ENABLED=0
+
+printf 'Fetching SOPR TUN source (%s)…\n' "$BRANCH"
+git clone --quiet --depth=1 --branch "$BRANCH" "https://github.com/${REPO}.git" "$WORK/source"
+
+BINARY="$WORK/sopr-tun-linux-$ARCH"
+printf 'Building SOPR TUN %s…\n' "$BUILD_VERSION"
+(cd "$WORK/source" && go build -trimpath -ldflags "-s -w -X neotunnel/internal/version.Version=${BUILD_VERSION}" -o "$BINARY" ./cmd/neotunnel)
+(cd "$WORK" && sha256sum "$(basename "$BINARY")" > SHA256SUMS)
+
+printf 'Installing SOPR TUN…\n'
+bash "$WORK/source/install.sh" --binary "$BINARY" "$@"
