@@ -95,7 +95,7 @@ func ApplyBoost() error {
 	}
 	sort.Strings(keys)
 	var b strings.Builder
-	b.WriteString("# Managed by neotunnel (neotunnel boost)\n")
+	b.WriteString("# Managed by sopr-tun (sopr-tun boost)\n")
 	for _, k := range keys {
 		fmt.Fprintf(&b, "%s = %s\n", k, all[k])
 	}

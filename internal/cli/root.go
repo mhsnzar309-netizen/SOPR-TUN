@@ -1,4 +1,4 @@
-// Package cli is the neotunnel command line and interactive menu.
+// Package cli is the sopr-tun command line and interactive menu.
 package cli
 
 import (
@@ -29,7 +29,7 @@ func Execute() {
 
 func cobraRoot() *cobra.Command {
 	root := &cobra.Command{
-		Use:           "neotunnel",
+		Use:           instance.Current().Command,
 		Short:         "Kernel tunnels (6to4, IPIP, GRE, VXLAN, ...) between servers, managed from one place",
 		SilenceUsage:  true,
 		SilenceErrors: true,

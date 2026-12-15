@@ -40,7 +40,7 @@ func kindsCmd() *cobra.Command {
 				fmt.Printf("  %-10s L%d  over %-6s %-5s %s\n", bold(string(k.Kind)), k.Layer, under, port, dim(k.Title))
 			}
 			fmt.Println()
-			info("stacks: 'neotunnel quick' builds 6to4 (sit + ipip6 or gre6) in one step")
+			info("stacks: 'sopr-tun quick' builds 6to4 (sit + ipip6 or gre6) in one step")
 		},
 	}
 }
@@ -76,7 +76,7 @@ func tunnelAddCmd() *cobra.Command {
 		},
 	}
 	f := cmd.Flags()
-	f.StringVar(&o.Kind, "kind", "", "tunnel kind (see: neotunnel tunnel kinds)")
+	f.StringVar(&o.Kind, "kind", "", "tunnel kind (see: sopr-tun tunnel kinds)")
 	f.StringVar(&o.Peer, "peer", "", "managed peer for the other end")
 	f.StringVar(&o.Remote, "remote", "", "remote endpoint IP when the far end is not managed by neotunnel")
 	f.StringVar(&o.Over, "over", "", "run on top of another tunnel")
@@ -101,7 +101,7 @@ func tunnelListCmd() *cobra.Command {
 			ts, _ := st.Effective()
 			title("Tunnels")
 			if len(ts) == 0 {
-				info("none yet — the fastest start: neotunnel quick <peer> --address <ip>")
+				info("none yet — the fastest start: sopr-tun quick <peer> --address <ip>")
 			}
 			for _, t := range ts {
 				printTunnel(st, t)

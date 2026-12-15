@@ -55,7 +55,7 @@ func Commands(st *config.State, name string) (string, error) {
 	}
 	serverIP, err := netip.ParseAddr(server)
 	if err != nil {
-		return "", fmt.Errorf("this server's public address is unknown; set it first (neotunnel node set --address <ip>)")
+		return "", fmt.Errorf("this server's public address is unknown; set it first (sopr-tun node set --address <ip>)")
 	}
 	serverIP = serverIP.Unmap()
 

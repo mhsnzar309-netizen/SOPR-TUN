@@ -91,7 +91,7 @@ func TestPlans(t *testing.T) {
 
 // Reloading the forwards' table keeps the counters' values.
 func TestKeepCounts(t *testing.T) {
-	s := "table inet neotunnel {\n  counter nt1u { }\n  counter nt1d { }\n  chain x {\n  }\n}\n"
+	s := "table inet sopr-tun {\n  counter nt1u { }\n  counter nt1d { }\n  chain x {\n  }\n}\n"
 	got := keepCounts(s, map[string]Count{"nt1u": {Bytes: 1000, Packets: 3}})
 	if !strings.Contains(got, "  counter nt1u { packets 3 bytes 1000 }\n  counter nt1d { }\n") {
 		t.Errorf("got:\n%s", got)

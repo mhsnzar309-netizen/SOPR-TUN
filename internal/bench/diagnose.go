@@ -25,7 +25,7 @@ func (r *Runner) whyNoReplies(ctx context.Context, name string, err error) error
 	ifname := engine.Ifname(name)
 	switch ls := engine.TunnelState(name); {
 	case !ls.Exists:
-		return fmt.Errorf("tunnel %s doesn't run on this server (no %s interface): it failed to start here; see its errors in the panel or run neotunnel doctor", name, ifname)
+		return fmt.Errorf("tunnel %s doesn't run on this server (no %s interface): it failed to start here; see its errors in the panel or run sopr-tun doctor", name, ifname)
 	case !ls.Up:
 		return fmt.Errorf("tunnel %s is down on this server (%s)", name, ifname)
 	}

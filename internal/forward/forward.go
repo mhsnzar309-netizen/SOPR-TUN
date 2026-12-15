@@ -16,7 +16,7 @@ import (
 )
 
 // Reserved ports are never forwarded so a typo can't lock you out.
-var Reserved = map[int]string{22: "SSH", config.LegacyAgentPort: "neotunnel agent", instance.Current().ProbePort: "neotunnel probe", relay.RelayPort: "neotunnel relay", config.FetchPort: "neotunnel downloads"}
+var Reserved = map[int]string{22: "SSH", config.LegacyAgentPort: "sopr-tun agent", instance.Current().ProbePort: "sopr-tun probe", relay.RelayPort: "sopr-tun relay", config.FetchPort: "sopr-tun downloads"}
 
 // The instance's nftables tables ("inet neotunnel", ...) and interface
 // wildcards ("nt-*", "ntx-*").

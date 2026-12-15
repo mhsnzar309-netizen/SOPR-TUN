@@ -71,7 +71,7 @@ func uninstallCmd() *cobra.Command {
 		Aliases: []string{"remove-all"},
 		Short:   "Remove SOPR TUN completely: tunnels, service, rules, settings and the program",
 		Long: "Stops the service, removes every tunnel, IPsec, forward and routing rule,\n" +
-			"the kernel tuning, the configuration and keys, and the neotunnel program.\n" +
+			"the kernel tuning, the configuration and keys, and the sopr-tun program.\n" +
 			"With --keep-config the configuration and keys stay for a later reinstall.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := requireRoot(); err != nil {
@@ -213,6 +213,10 @@ func uninstall(keep bool) {
 			success("program removed (%s)", exe)
 		}
 	}
+	alias := "/usr/local/bin/" + instance.Current().Command
+	if err := os.Remove(alias); err == nil {
+		success("command alias removed (%s)", alias)
+	}
 	success("SOPR TUN is uninstalled")
 }
 
@@ -303,7 +307,7 @@ func applyKey(key string, force bool) error {
 	}
 	if !service.Installed() {
 		if err := service.Install(); err != nil {
-			warn("could not install the systemd service (%v); run 'neotunnel daemon' yourself", err)
+			warn("could not install the systemd service (%v); run 'sopr-tun daemon' yourself", err)
 			return nil
 		}
 		success("service installed")
@@ -324,7 +328,7 @@ func downCmd() *cobra.Command {
 			if err := engine.Down(); err != nil {
 				return err
 			}
-			success("all neotunnel interfaces removed")
+			success("all sopr-tun interfaces removed")
 			return nil
 		},
 	}
@@ -355,7 +359,7 @@ func printStatus(st *config.State) {
 	ts, _ := st.Effective()
 	title("Tunnels")
 	if len(ts) == 0 {
-		info("none yet — the fastest start: neotunnel quick <peer> --address <ip>")
+		info("none yet — the fastest start: sopr-tun quick <peer> --address <ip>")
 	}
 	for _, t := range ts {
 		printTunnel(st, t)
@@ -518,7 +522,7 @@ func runBench(peer string, o bench.Options, only map[string]bool) error {
 		return fmt.Errorf("%s is not connected yet: run its connect command on it first", peer)
 	}
 	if _, err := netip.ParseAddr(st.Address); err != nil {
-		return fmt.Errorf("this server's public IP is unknown: neotunnel node --address <ip>")
+		return fmt.Errorf("this server's public IP is unknown: sopr-tun node --address <ip>")
 	}
 	id, err := identity.LoadOrCreate()
 	if err != nil {

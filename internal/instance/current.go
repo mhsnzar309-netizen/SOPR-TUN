@@ -2,6 +2,7 @@ package instance
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 )
@@ -19,12 +20,19 @@ var (
 func init() { cur, curErr, From = resolve(os.Args[1:], os.Getenv, executable()) }
 
 func executable() string {
+	if len(os.Args) > 0 && os.Args[0] != "" {
+		arg0 := os.Args[0]
+		if filepath.IsAbs(arg0) || strings.ContainsRune(arg0, filepath.Separator) {
+			if abs, err := filepath.Abs(arg0); err == nil {
+				return abs
+			}
+		} else if path, err := exec.LookPath(arg0); err == nil {
+			return path
+		}
+	}
 	exe, err := os.Executable()
 	if err != nil {
 		return ""
-	}
-	if e, err := filepath.EvalSymlinks(exe); err == nil {
-		exe = e
 	}
 	return exe
 }
@@ -56,16 +64,17 @@ func FlagValue(args []string) (string, bool) {
 	return "", false
 }
 
-// resolve decides the instance: --instance, else NEOTUNNEL_INSTANCE, else
-// the program's own name when it is an installed instance's program
-// (/usr/local/bin/neotunnel-NAME with /etc/neotunnel-NAME recorded), else
-// the default instance.
+// resolve decides the instance: --instance, then SOPR_TUN_INSTANCE, then the
+// legacy environment variable, then the installed program name (sopr-tun-NAME
+// or the compatibility path neotunnel-NAME), and finally the default.
 func resolve(args []string, getenv func(string) string, exe string) (*Instance, error, string) {
 	name, from := "", ""
 	if v, ok := FlagValue(args); ok {
 		name, from = v, "flag"
 	} else if v := getenv(Env); v != "" {
 		name, from = v, "env"
+	} else if v := getenv(LegacyEnv); v != "" {
+		name, from = v, "legacy env"
 	} else if n, ok := programInstance(exe); ok {
 		name, from = n, "program"
 	}
@@ -89,8 +98,14 @@ func resolve(args []string, getenv func(string) string, exe string) (*Instance, 
 // programInstance recognizes an installed named instance's own program.
 func programInstance(exe string) (string, bool) {
 	base := filepath.Base(exe)
-	name, ok := strings.CutPrefix(base, "neotunnel-")
-	if !ok || ValidName(name) != nil {
+	var name string
+	for _, prefix := range []string{"sopr-tun-", "neotunnel-"} {
+		if n, ok := strings.CutPrefix(base, prefix); ok {
+			name = n
+			break
+		}
+	}
+	if name == "" || ValidName(name) != nil {
 		return "", false
 	}
 	if _, err := os.Stat(filepath.Join("/etc/neotunnel-"+name, IdentityFile)); err != nil {

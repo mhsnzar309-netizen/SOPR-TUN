@@ -2,7 +2,7 @@ package web
 
 // Updating this server from the panel: the newest release is looked up on
 // GitHub (cached, so opening the panel doesn't ask GitHub every time), and
-// an update runs the official installer, the same one `neotunnel update`
+// an update runs the official installer, the same one `sopr-tun update`
 // runs. The installer restarts this service, so it runs as a transient
 // systemd unit of its own: stopping the service kills everything in its
 // cgroup, and the installer must outlive that. The panel then waits for

@@ -37,7 +37,7 @@ var modeHints = map[string]string{
 	"vxlan":     "layer 2 over UDP",
 	"geneve":    "layer 2 over UDP, newer than VXLAN",
 	"wireguard": "encrypted in the kernel; also talks to MikroTik v7",
-	"obfs":      "NeoObfs: encrypted UDP that looks like random noise",
+	"obfs":      "SOPR TUN Obfs: encrypted UDP that looks like random noise",
 	"tcp":       "packets over TCP: a last resort when UDP and GRE/SIT are blocked",
 	"l2tpv3":    "layer 2 pseudowire over IP or UDP, MikroTik compatible",
 	"eoip":      "MikroTik EoIP / EoIPv6: layer 2 over GRE, IPv6 or UDP",
@@ -70,7 +70,7 @@ func menu() error {
 	}
 	t, err := openTUI()
 	if err != nil {
-		fmt.Println("No terminal for the interactive menu; see: neotunnel --help")
+		fmt.Println("No terminal for the interactive menu; see: sopr-tun --help")
 		return nil
 	}
 	defer t.close()
@@ -170,7 +170,7 @@ func (s *session) main() {
 			{"Speed test", "one tunnel, or compare every tunnel kind", false},
 			{"Live traffic", "rates and today's, month's and total traffic per tunnel", false},
 			{"Main servers", mastersLine(st), false},
-			{"NeoExit", "free exits for AI services, here and on the destination servers", false},
+			{"Smart exits", "free exits for AI services, here and on the destination servers", false},
 			{"Web panel", "address, password, port", false},
 			{"System", "name & IP, network boost, re-apply, restart the service", false},
 			{"Update SOPR TUN", "install the latest release; tunnels and settings stay", false},
@@ -362,7 +362,7 @@ func (s *session) createTunnel(peer string) {
 	req.Mode = mode.Name
 	done = append(done, "kind         "+mode.Title)
 
-	// 3. Protection: kernel IPsec or a NeoObfs layer (both need SOPR TUN
+	// 3. Protection: kernel IPsec or a SOPR TUN Obfs layer (both need SOPR TUN
 	// on the far end; encrypted kinds need neither).
 	d := st.D()
 	req.MTUProbe = d.MTUProbe
@@ -377,10 +377,10 @@ func (s *session) createTunnel(peer string) {
 		choices := []item{
 			{"None", "plain tunnel, the fastest", false},
 			{"Encrypt (IPsec)", "AES-GCM in the kernel, keys from the tunnel secret", false},
-			{"Obfuscate (NeoObfs)", "encrypted UDP that looks like random noise; needs a port", false},
+			{"Obfuscate (SOPR TUN Obfs)", "encrypted UDP that looks like random noise; needs a port", false},
 		}
 		if mode.TCP {
-			// The TCP transport seals its own frames; NeoObfs is UDP.
+			// The TCP transport seals its own frames; SOPR TUN Obfs is UDP.
 			choices = choices[:2]
 			choices[1] = item{"Encrypt", "AES-GCM on the TCP stream, keys from the tunnel secret", false}
 			def = min(def, 1)
@@ -417,7 +417,7 @@ func (s *session) createTunnel(peer string) {
 			}
 		case 2:
 			req.Obfs, req.Padding = true, d.Padding
-			done = append(done, "protection   NeoObfs")
+			done = append(done, "protection   SOPR TUN Obfs")
 		default:
 			done = append(done, "protection   none")
 		}
@@ -464,7 +464,7 @@ func (s *session) createTunnel(peer string) {
 	portQ := "UDP port for the tunnel (empty = native protocol, fastest)"
 	switch {
 	case req.Obfs:
-		portQ = "UDP port for NeoObfs (empty = a free port)"
+		portQ = "UDP port for SOPR TUN Obfs (empty = a free port)"
 	case req.WireGuard:
 		portQ = "UDP port for WireGuard (empty = a free port)"
 	case mode.UDP:
@@ -1032,8 +1032,8 @@ func (s *session) join() {
 	s.page("Joining the main server", func() error { return applyKey(key, false) })
 }
 
-// neoexit installs and removes NeoExit on this server and the peers; the
-// rest of it is on the panel's NeoExit page.
+// neoexit installs and removes خروجی هوشمند on this server and the peers; the
+// rest of it is on the panel's خروجی هوشمند page.
 func (s *session) neoexit() {
 	sel := 0
 	for {
@@ -1062,38 +1062,38 @@ func (s *session) neoexit() {
 			}
 			items = append(items, item{name, state, !x.Reachable || x.Old})
 		}
-		sel = s.choose("NeoExit", items, sel)
+		sel = s.choose("Smart exits", items, sel)
 		if s.quit || sel < 0 || sel >= len(xs) {
 			return
 		}
 		x := xs[sel]
-		acts := []item{{"Install or upgrade", "latest release; settings are kept", false}, {"Remove", "NeoExit and its settings", x.State == neoexit.StateNone}}
-		switch s.choose("NeoExit on "+x.Name, acts, 0) {
+		acts := []item{{"Install or upgrade", "latest release; settings are kept", false}, {"Remove", "smart exits and their settings", x.State == neoexit.StateNone}}
+		switch s.choose("Smart exits on "+x.Name, acts, 0) {
 		case 0:
-			s.page("Installing NeoExit on "+x.Name, func() error {
-				info("downloading and setting up NeoExit; this can take a few minutes")
+			s.page("Installing smart exits on "+x.Name, func() error {
+				info("downloading and setting up smart exits; this can take a few minutes")
 				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 				defer cancel()
 				res, err := manage.ExitInstall(ctx, x.Key, "latest")
 				if err != nil {
 					return err
 				}
-				success("NeoExit %s installed", res.Version)
+				success("smart exits %s installed", res.Version)
 				if res.Password != "" {
 					fmt.Printf("  panel user %s, password %s %s\n", res.User, res.Password, dim("(shown only now)"))
 				}
-				info("everything else is on the panel's NeoExit page")
+				info("everything else is on the panel's smart exits page")
 				return nil
 			})
 		case 1:
-			if s.t.confirm("Remove NeoExit and its settings from "+bold(x.Name)+"?", false) {
-				s.page("Removing NeoExit", func() error {
+			if s.t.confirm("Remove smart exits and their settings from "+bold(x.Name)+"?", false) {
+				s.page("Removing smart exits", func() error {
 					ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 					defer cancel()
 					if err := manage.ExitUninstall(ctx, x.Key); err != nil {
 						return err
 					}
-					success("NeoExit removed from %s", x.Name)
+					success("smart exits removed from %s", x.Name)
 					return nil
 				})
 			}

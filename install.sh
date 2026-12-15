@@ -8,13 +8,13 @@
 #   --port N          panel port (default: a random free port)
 #   --version vX.Y.Z  install a specific release (default: latest)
 #   --binary PATH     offline install from a downloaded binary (the binary
-#                     does this itself: ./neotunnel-linux-amd64 setup)
+#                     does this itself: ./sopr-tun-linux-amd64 setup)
 #   --no-boost        skip the network boost (BBR, fq, buffers)
 #   --no-menu         don't open the menu when done
 #   --with-xui        also build and install the Xray panel (v2.8.1)
 #   --instance NAME   install a second, isolated SOPR TUN beside the default
-#                     one (also NEOTUNNEL_INSTANCE=NAME): its own program
-#                     (neotunnel-NAME), service, state, interfaces, tables,
+#                     one (also SOPR_TUN_INSTANCE=NAME): its own program
+#                     (sopr-tun-NAME), service, state, interfaces, tables,
 #                     rules and ports; nothing of the default one is touched
 #   --ifprefix P      a named instance's interface prefix (neofast: nf-)
 #   --panel-port N    same as --port
@@ -24,7 +24,7 @@ set -euo pipefail
 
 REPO="mhsnzar309-netizen/SOPR-TUN"
 PANEL=1 PORT="" VERSION="latest" BINARY="" BOOST=1 MENU=1 XUI=0
-INSTANCE="${NEOTUNNEL_INSTANCE:-}" IFPREFIX=""
+INSTANCE="${SOPR_TUN_INSTANCE:-${NEOTUNNEL_INSTANCE:-}}" IFPREFIX=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -242,25 +242,30 @@ case "$(uname -m)" in
   aarch64|arm64) ARCH=arm64 ;;
   *) die "unsupported CPU $(uname -m) (amd64 and arm64 only)" ;;
 esac
-NAME="neotunnel-linux-$ARCH"
+NAME="sopr-tun-linux-$ARCH"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
 # Which instance: the default one keeps every name it always had; a named
-# one gets names of its own (see "neotunnel instance").
+# one gets names of its own (see "sopr-tun instance").
 [ "$INSTANCE" = "default" ] && INSTANCE=""
 if [ -n "$INSTANCE" ]; then
   printf '%s' "$INSTANCE" | grep -Eq '^[a-z][a-z0-9]{0,11}$' || die "invalid instance name '$INSTANCE' (1-12 of a-z, 0-9, starting with a letter)"
   BIN="/usr/local/bin/neotunnel-$INSTANCE" UNIT="neotunnel-$INSTANCE" STATE="/etc/neotunnel-$INSTANCE"
-  MODFILE="/etc/modules-load.d/neotunnel-$INSTANCE.conf" CMD="neotunnel-$INSTANCE"
+  MODFILE="/etc/modules-load.d/neotunnel-$INSTANCE.conf" CMD="sopr-tun-$INSTANCE"
   NT() { "$BIN" --instance "$INSTANCE" "$@"; }
-  export NEOTUNNEL_INSTANCE="$INSTANCE"
+  export SOPR_TUN_INSTANCE="$INSTANCE" NEOTUNNEL_INSTANCE="$INSTANCE"
 else
   [ -z "$IFPREFIX" ] || die "--ifprefix is only for a named instance (--instance NAME)"
   BIN="/usr/local/bin/neotunnel" UNIT="neotunnel" STATE="/etc/neotunnel"
-  MODFILE="/etc/modules-load.d/neotunnel.conf" CMD="neotunnel"
+  MODFILE="/etc/modules-load.d/neotunnel.conf" CMD="sopr-tun"
   NT() { "$BIN" "$@"; }
-  unset NEOTUNNEL_INSTANCE
+  unset SOPR_TUN_INSTANCE NEOTUNNEL_INSTANCE
+fi
+
+ALIAS="/usr/local/bin/$CMD"
+if [ -e "$ALIAS" ] || [ -L "$ALIAS" ]; then
+  [ "$(readlink "$ALIAS" 2>/dev/null || true)" = "$BIN" ] || die "$ALIAS already exists; move it before installing SOPR TUN"
 fi
 
 neo_banner "installer"; echo
@@ -357,6 +362,7 @@ fi
 NT install >/dev/null
 ok "service running (systemd unit: $UNIT)"
 [ "$UPGRADE" = 1 ] && ok "upgrade complete; configuration kept"
+ln -sfn "$BIN" "$ALIAS"
 
 if [ "$XUI" = 1 ]; then
   step "building the Xray panel v2.8.1 from its pinned source (this can take several minutes)"

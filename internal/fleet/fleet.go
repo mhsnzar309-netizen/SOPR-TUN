@@ -83,7 +83,7 @@ type Setup struct {
 	Address string `json:"address"` // the peer's IP, for display
 	Paired  bool   `json:"paired"`
 	Key     string `json:"key"`   // signed setup key (NT1....)
-	Apply   string `json:"apply"` // sudo neotunnel apply '<key>'
+	Apply   string `json:"apply"` // sudo sopr-tun apply '<key>'
 	// GitHub installs the public release, then applies (only while the
 	// peer isn't paired).
 	GitHub string `json:"github,omitempty"`
@@ -118,7 +118,7 @@ func MakeSetup(id *identity.Identity, peer string) (Setup, error) {
 		return Setup{}, err
 	}
 	if st.Address == "" {
-		return Setup{}, fmt.Errorf("this node's public address is unknown; set it with: neotunnel node --address <ip>")
+		return Setup{}, fmt.Errorf("this node's public address is unknown; set it with: sopr-tun node --address <ip>")
 	}
 	ts, fs := st.ForPeer(peer)
 	key, err := setuplink.Encode(id, setuplink.Payload{

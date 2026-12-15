@@ -122,7 +122,7 @@ func Fetch(ctx context.Context, version, arch string) (string, error) {
 		return "", fmt.Errorf("bad version %q", version)
 	}
 	if Newer(MinVersion, version) {
-		return "", fmt.Errorf("NeoExit %s is too old to be managed from NeoTunnel (%s or later)", version, MinVersion)
+		return "", fmt.Errorf("smart exits %s are too old to manage from SOPR TUN (%s or later)", version, MinVersion)
 	}
 	if Cached(version, arch) {
 		return version, nil
@@ -230,7 +230,7 @@ func Install(ctx context.Context, version string) (Installed, error) {
 	}
 	arch := runtime.GOARCH
 	if !Cached(version, arch) {
-		return res, fmt.Errorf("NeoExit %s for %s isn't downloaded", version, arch)
+		return res, fmt.Errorf("smart exits %s for %s aren't downloaded", version, arch)
 	}
 	prog, psiphon := FileNames(arch)
 	pp, _ := CachePath(version, prog)
@@ -260,7 +260,7 @@ func Uninstall() error {
 		return err
 	}
 	if _, err := os.Stat(BinPath); err != nil {
-		return errors.New("NeoExit isn't installed here")
+		return errors.New("smart exits aren't installed here")
 	}
 	out, err := exec.Command(BinPath, "uninstall").CombinedOutput()
 	Forget()
@@ -348,7 +348,7 @@ func NewestCached(arch string) string {
 // manages (a named instance still uses it when it is there).
 func sharedOnly() error {
 	if in := instance.Current(); in.Named() {
-		return fmt.Errorf("NeoExit is shared by the whole server; install or remove it with the default NeoTunnel (neotunnel), not instance %s", in.Name)
+		return fmt.Errorf("smart exits are shared by the whole server; install or remove them with the default SOPR TUN command (sopr-tun), not instance %s", in.Name)
 	}
 	return nil
 }

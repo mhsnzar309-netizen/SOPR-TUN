@@ -163,7 +163,7 @@
     gre: { t: "GRE", d: "تانل استاندارد GRE با کلید؛ با میکروتیک و بیشتر روترها سازگار است و هر دو نسخه‌ی IP را می‌برد.", layer: 3, carry: "IPv4 و IPv6", over: 28, crypt: "ندارد (IPsec اختیاری)", mt: "بله، GRE", best: "اتصال به روتر یا میکروتیک" },
     sit: { t: "SIT", d: "فقط IPv6 روی IPv4. پایه‌ی 6to4؛ تنها وقتی مفید است که فقط IPv6 لازم باشد.", layer: 3, carry: "IPv6", over: 20, crypt: "ندارد (IPsec اختیاری)", mt: "بله، 6to4", best: "شبکه‌ی IPv6 بین دو سرور" },
     wireguard: { t: "WireGuard", d: "تانل رمزنگاری‌شده در خود کرنل (ChaCha20-Poly1305). کلیدها از رمز مشترک تانل ساخته می‌شوند؛ پشت NAT هم کار می‌کند.", layer: 3, carry: "IPv4 و IPv6", over: 60, crypt: "دارد، در کرنل", mt: "بله، RouterOS 7", best: "رمزنگاری سریع، اتصال به میکروتیک", udp: true },
-    obfs: { t: "NeoObfs", d: "لایه‌ی رمزنگاری و مبهم‌سازی SOPR TUN: هر بسته داخل UDP با XChaCha20-Poly1305 رمز می‌شود و هیچ بایت ثابتی ندارد، پس شبیه نویز تصادفی است. اندازه‌ی بسته‌ها هم با padding تغییر می‌کند.", layer: 3, carry: "IPv4 و IPv6", over: 82, crypt: "دارد، XChaCha20", mt: "خیر؛ دو طرف SOPR TUN", best: "مسیرهایی که پروتکل‌ها را شناسایی و فیلتر می‌کنند", udp: true },
+    obfs: { t: "SOPR TUN Obfs", d: "لایه‌ی رمزنگاری و مبهم‌سازی SOPR TUN: هر بسته داخل UDP با XChaCha20-Poly1305 رمز می‌شود و هیچ بایت ثابتی ندارد، پس شبیه نویز تصادفی است. اندازه‌ی بسته‌ها هم با padding تغییر می‌کند.", layer: 3, carry: "IPv4 و IPv6", over: 82, crypt: "دارد، XChaCha20", mt: "خیر؛ دو طرف SOPR TUN", best: "مسیرهایی که پروتکل‌ها را شناسایی و فیلتر می‌کنند", udp: true },
     tcp: { t: "TCP", d: "بسته‌های IP پشت سر هم داخل یک اتصال TCP پایدار بین دو سرور می‌روند (در فضای کاربر، با TCP_NODELAY و اتصال دوباره‌ی خودکار). هر دو سر روی پورت گوش می‌دهند، پس اگر TCP فقط در یک جهت باز باشد هم وصل می‌شود. رمزنگاری اختیاری است و کلیدها از رمز مشترک تانل ساخته می‌شوند. هشدار: TCP داخل TCP در مسیرِ با افت بسته خیلی کند می‌شود، چون هر بسته‌ی گم‌شده کل جریان را نگه می‌دارد؛ فقط وقتی سراغش بروید که نه UDP رد می‌شود و نه پروتکل 41 و 47.", layer: 3, carry: "IPv4 و IPv6", over: 54, crypt: "اختیاری، AES-GCM یا ChaCha20 روی جریان", mt: "خیر؛ دو طرف SOPR TUN", best: "آخرین راه: وقتی فقط TCP بین دو سرور رد می‌شود", tcp: true },
     gretap: { t: "GRETAP", d: "لایه ۲ (Ethernet) روی GRE؛ دو سر مثل یک سوییچ مشترک رفتار می‌کنند.", layer: 2, carry: "Ethernet", over: 42, crypt: "ندارد (IPsec اختیاری)", mt: "شبیه EoIP، ولی با آن سازگار نیست", best: "بریج کردن دو شبکه" },
     vxlan: { t: "VXLAN", d: "لایه ۲ روی UDP؛ استاندارد شبکه‌های مجازی دیتاسنتر.", layer: 2, carry: "Ethernet", over: 50, crypt: "ندارد (IPsec اختیاری)", mt: "بله، RouterOS 7", best: "لایه ۲ روی مسیری که فقط UDP رد می‌شود", udp: true },
@@ -270,7 +270,7 @@
   async function api(method, path, body) {
     const res = await fetch("api/" + path, {
       method, credentials: "same-origin",
-      headers: Object.assign({ "X-NeoTunnel": "1" }, body ? { "Content-Type": "application/json" } : {}),
+      headers: Object.assign({ "X-SOPRTUN": "1" }, body ? { "Content-Type": "application/json" } : {}),
       body: body ? JSON.stringify(body) : undefined,
     });
     let data = null;
@@ -282,7 +282,7 @@
 
   // apiUpload sends a file's text as the request body.
   async function apiUpload(path, text) {
-    const res = await fetch("api/" + path, { method: "POST", credentials: "same-origin", headers: { "X-NeoTunnel": "1", "Content-Type": "application/json" }, body: text });
+    const res = await fetch("api/" + path, { method: "POST", credentials: "same-origin", headers: { "X-SOPRTUN": "1", "Content-Type": "application/json" }, body: text });
     let data = null;
     try { data = await res.json(); } catch { /* empty */ }
     if (!res.ok) throw new Error((data && data.error) || `خطا (${res.status})`);
@@ -400,7 +400,7 @@
       return html`${modalHead("به‌روزرسانی کامل نشد")}<div class="body stack">
         <div>${run.log ? "نصاب کار را تمام نکرد. آخرین خطوط خروجی آن:" : `نسخه‌ی جدید بعد از ۵ دقیقه جواب نداد.`}</div>
         ${run.log ? html`<pre class="upd-log ltr">${run.log}</pre>` : ""}
-        <div class="help">روی سرور در ترمینال اجرا کنید: <code class="ltr">sudo neotunnel update</code>${run.log ? "" : html` · خروجی نصاب در <code class="ltr">/var/log/neotunnel-update.log</code> است.`}</div></div>
+        <div class="help">روی سرور در ترمینال اجرا کنید: <code class="ltr">sudo sopr-tun update</code>${run.log ? "" : html` · خروجی نصاب در <code class="ltr">/var/log/neotunnel-update.log</code> است.`}</div></div>
         <footer><span class="grow"></span><button class="btn ghost" data-act="update-done">بستن</button></footer>`;
     }
     if (run) {
@@ -410,7 +410,7 @@
     }
     return html`${modalHead("به‌روزرسانی SOPR TUN")}<div class="body stack">
       <dl class="kv"><dt>نسخه‌ی فعلی</dt><dd class="ltr">${u.current}</dd><dt>نسخه‌ی جدید</dt><dd class="ltr"><b>${u.latest}</b>${u.url ? html` · <a href="${u.url}" target="_blank" rel="noopener">تغییرات این نسخه</a>` : ""}</dd></dl>
-      <div>برنامه‌ی جدید از گیت‌هاب دانلود و نصب می‌شود، مثل <code class="ltr">sudo neotunnel update</code>. تانل‌ها، فورواردها و تنظیمات می‌مانند و سرویس چند ثانیه دوباره راه می‌افتد.</div>
+      <div>برنامه‌ی جدید از گیت‌هاب دانلود و نصب می‌شود، مثل <code class="ltr">sudo sopr-tun update</code>. تانل‌ها، فورواردها و تنظیمات می‌مانند و سرویس چند ثانیه دوباره راه می‌افتد.</div>
       ${S.ov.peers.length ? html`<div class="help">بعد از آن، سرورهای مقصد را از صفحه‌ی «سرورها» به همین نسخه ارتقا دهید.</div>` : ""}</div>
       <footer><span class="grow"></span><button class="btn ghost" data-act="close">انصراف</button><button class="btn primary" data-act="update-run">${I.upgrade(16)} به‌روزرسانی</button></footer>`;
   }
@@ -500,7 +500,7 @@
   // ---------- views ----------
   const NAV = [
     ["dashboard", "داشبورد", I.home], ["tunnels", "تانل‌ها", I.tunnel], ["servers", "سرورها", I.server],
-    ["ports", "پورت‌ها", I.ports], ["stats", "آمار", I.chart], ["speed", "تست سرعت", I.gauge], ["neoexit", "NeoExit", I.globe], ["xui", "پنل Xray", I.cpu], ["settings", "تنظیمات", I.gear],
+    ["ports", "پورت‌ها", I.ports], ["stats", "آمار", I.chart], ["speed", "تست سرعت", I.gauge], ["neoexit", "خروجی هوشمند", I.globe], ["xui", "پنل Xray", I.cpu], ["settings", "تنظیمات", I.gear],
   ];
 
   function draw() {
@@ -523,7 +523,7 @@
         <div class="field"><label for="login-pass">رمز عبور</label><input class="input ltr" id="login-pass" name="password" type="password" autocomplete="current-password" required></div>
         <button class="btn primary" type="submit">ورود</button>
       </form>
-      <p class="help" style="text-align:center;margin:18px 0 0">رمز را فراموش کرده‌اید؟ روی سرور اجرا کنید: <code class="ltr">sudo neotunnel panel password</code></p>
+      <p class="help" style="text-align:center;margin:18px 0 0">رمز را فراموش کرده‌اید؟ روی سرور اجرا کنید: <code class="ltr">sudo sopr-tun panel password</code></p>
     </div></div>`;
   }
 
@@ -532,7 +532,7 @@
   function viewShell() {
     const ov = S.ov;
     const counts = { tunnels: visible().length, servers: ov.peers.length, ports: ov.forwards.length };
-    const page = { dashboard: viewDashboard, tunnels: viewTunnels, servers: viewServers, ports: viewPorts, stats: viewStats, speed: viewSpeed, neoexit: viewNeoExit, xui: viewXUI, commands: viewCommands, settings: viewSettings }[S.route] || viewDashboard;
+    const page = { dashboard: viewDashboard, tunnels: viewTunnels, servers: viewServers, ports: viewPorts, stats: viewStats, speed: viewSpeed, neoexit: viewSmartExit, xui: viewXUI, commands: viewCommands, settings: viewSettings }[S.route] || viewDashboard;
     const [title, sub, tools] = pageHead();
     const liveCls = !S.live ? "off" : S.paused ? "paused" : "";
     return html`<div class="frame">
@@ -712,7 +712,7 @@
       case "ports": return ["پورت‌ها", "پورت‌های این سرور و اینکه کاربر از کدام تانل به کجا می‌رسد", html`<button class="btn primary" data-act="add-forward">${I.plus(16)} فوروارد جدید</button>`];
       case "stats": return ["آمار", "ترافیک، پینگ، پردازنده و حافظه در بازه‌های مختلف. هر نقطه میانگین همان بازه است و خط نازک بالای آن، اوج آن.", ""];
       case "speed": return ["تست سرعت", "پینگ، جیتر، افت بسته و پهنای باند واقعی بین دو سرور", ""];
-      case "neoexit": return ["NeoExit", "خروجی رایگان برای سرویس‌های هوش مصنوعی، روی این سرور و سرورهای مقصد", html`<button class="btn" data-act="nx-reload">${I.sync(16)} تازه کردن</button>`];
+      case "neoexit": return ["خروجی هوشمند", "خروجی رایگان برای سرویس‌های هوش مصنوعی، روی این سرور و سرورهای مقصد", html`<button class="btn" data-act="nx-reload">${I.sync(16)} تازه کردن</button>`];
       case "xui": return ["پنل Xray", "مدیریت سرویس‌های Xray کنار تانل‌های SOPR TUN", html`<button class="btn" data-act="xui-refresh">${I.sync(16)} تازه کردن</button>`];
       case "commands": return ["دستورها", "معادل خط فرمان کارهای پنل، با نام‌ها و آدرس‌های همین سرور", ""];
       case "settings": return ["تنظیمات", "سرور، دسترسی پنل، پیش‌فرض تانل‌ها، شبکه و نگهداری", ""];
@@ -1355,7 +1355,7 @@
 
   // ---------- tunnels ----------
   // A step of automatic encryption, and a tunnel's encryption as a tag.
-  const rungTitle = (r) => !r ? "بدون رمزنگاری" : r === "obfs" ? "NeoObfs" : cipherTitle(r);
+  const rungTitle = (r) => !r ? "بدون رمزنگاری" : r === "obfs" ? "SOPR TUN Obfs" : cipherTitle(r);
   function encryptTag(t) {
     const now = t.encrypt ? cipherTitle(t.encrypt) : "";
     if (t.auto_encrypt) return html`<span class="tag lock" title="رمزنگاری خودکار؛ اگر ترافیک رد نشود، مرحله‌ی بعد امتحان می‌شود">${I.lock(12)} خودکار${now ? " · " + now : " · بدون رمز"}</span>`;
@@ -1364,7 +1364,7 @@
 
   function viewTunnels() {
     const ts = visible();
-    if (!ts.length) return html`<div class="panel"><div class="empty">${I.tunnel(32)}<b>هیچ تانلی وجود ندارد</b>با چند کلیک یک تانل 6to4 بسازید؛ اگر مسیر پروتکل‌ها را می‌بندد، روی پورت UDP یا با NeoObfs اجرایش کنید.<br><button class="btn primary" data-act="wizard">${I.plus(16)} تانل جدید</button></div></div>`;
+    if (!ts.length) return html`<div class="panel"><div class="empty">${I.tunnel(32)}<b>هیچ تانلی وجود ندارد</b>با چند کلیک یک تانل 6to4 بسازید؛ اگر مسیر پروتکل‌ها را می‌بندد، روی پورت UDP یا با SOPR TUN Obfs اجرایش کنید.<br><button class="btn primary" data-act="wizard">${I.plus(16)} تانل جدید</button></div></div>`;
     const open = ts.find((t) => t.name === S.open);
     const pm = metrics(S.tpr, ts.map((t) => "p:" + t.name)), ps = (pm && pm.series) || {};
     const net = ts.filter((t) => !t.stream), conn = ts.filter((t) => t.stream);
@@ -1462,7 +1462,7 @@
         if (what === "plan") return ["", html`فروش پورت <span class="ltr">${ports}</span> تغییر کرد`];
         if (what === "renew") return ["ok", html`پورت <span class="ltr">${ports}</span> تمدید شد`];
         if (what === "address") { const [a, b] = (ports || "").split(" "); return ["warn", html`IP عمومی این سرور ${a ? html`از <span class="ltr">${a}</span> ` : ""}به <span class="ltr">${b}</span> رسید؛ تانل به IP جدید رفت و برای سرور مقابل فرستاده شد`]; }
-        return ["", { settings: "تنظیمات تغییر کرد", limits: "سقف سرعت، حجم ماهانه یا صف هوشمند تغییر کرد", label: "نام نمایشی عوض شد", aes: "سرور مقابل ارتقا یافت؛ رمز NeoObfs خودکار به AES-GCM (سریع‌تر) رفت" }[x.detail] || "تغییر کرد"];
+        return ["", { settings: "تنظیمات تغییر کرد", limits: "سقف سرعت، حجم ماهانه یا صف هوشمند تغییر کرد", label: "نام نمایشی عوض شد", aes: "سرور مقابل ارتقا یافت؛ رمز SOPR TUN Obfs خودکار به AES-GCM (سریع‌تر) رفت" }[x.detail] || "تغییر کرد"];
       }
       case "on": return ["ok", "روشن شد"];
       case "off": return ["bad", "خاموش شد"];
@@ -1739,7 +1739,7 @@
     const base = (t.stack && t.stack[0]) || { kind: t.kind };
     const crypto = ["wireguard", "obfs"].includes(base.kind) && !t.auto_encrypt;
     const autoOpt = html`<option value="auto" ${st.encrypt === "auto" ? "selected" : ""}>خودکار (هرچه رد شود)</option>`;
-    const autoHelp = st.encrypt === "auto" ? html`<span class="help">از ساده به پیشرفته: بدون رمز، بعد هر رمز IPsec${base.kind === "tcp" ? "" : "، بعد NeoObfs"}. تا وقتی ترافیک رد می‌شود دست نمی‌خورد؛ اگر رد نشد مرحله‌ی بعد را می‌زند، تانل را روی هر دو سرور ری‌استارت می‌کند و ${autoWaitMin()} دقیقه صبر می‌کند. اگر پورت‌های این تانل پشتیبانِ سالم داشته باشند به آن می‌روند و این تانل فقط بررسی می‌شود تا سالم شود و پورت‌ها برگردند.${t.auto_encrypt ? html` الان: <b>${rungTitle(t.encrypt)}</b>.` : ""}</span>` : "";
+    const autoHelp = st.encrypt === "auto" ? html`<span class="help">از ساده به پیشرفته: بدون رمز، بعد هر رمز IPsec${base.kind === "tcp" ? "" : "، بعد SOPR TUN Obfs"}. تا وقتی ترافیک رد می‌شود دست نمی‌خورد؛ اگر رد نشد مرحله‌ی بعد را می‌زند، تانل را روی هر دو سرور ری‌استارت می‌کند و ${autoWaitMin()} دقیقه صبر می‌کند. اگر پورت‌های این تانل پشتیبانِ سالم داشته باشند به آن می‌روند و این تانل فقط بررسی می‌شود تا سالم شود و پورت‌ها برگردند.${t.auto_encrypt ? html` الان: <b>${rungTitle(t.encrypt)}</b>.` : ""}</span>` : "";
     const m = S.mtu[t.name];
     const tab = t.managed && S.dtab[t.name] !== "events" ? "overview" : (S.dtab[t.name] || "overview");
     const tabs = t.managed ? [["overview", "نمای کلی"], ["events", "رویدادها"]] : [["overview", "نمای کلی"], ["events", "رویدادها"], ["nightly", "تست‌های شبانه"], ["limits", "محدودیت‌ها"], ["settings", "تنظیمات"]];
@@ -1883,8 +1883,8 @@
     return out;
   }
 
-  // ---------- NeoExit ----------
-  // NeoExit (free exits for AI services, a program of its own) on this
+  // ---------- خروجی هوشمند ----------
+  // خروجی هوشمند (free exits for AI services, a program of its own) on this
   // server and on each destination server, from here: install it, and do
   // everything its own panel does. Its panel's API comes through this
   // server (api/neoexit/<server>/api/…), so nothing here is a copy that
@@ -1927,7 +1927,7 @@
     try { const r = await fn(); if (ok) toast(ok); await nxLoad(); return r; } catch (e) { toast(e.message, "bad"); }
   };
 
-  // The country names and the Xray config merger come from NeoExit itself.
+  // The country names and the Xray config merger come from خروجی هوشمند itself.
   function nxScripts(key) {
     if (S.nx.scripts) return;
     S.nx.scripts = true;
@@ -1940,7 +1940,7 @@
     }
   }
 
-  function viewNeoExit() {
+  function viewSmartExit() {
     const N = S.nx;
     if (!N.list) {
       if (!N.loading) { N.loading = true; nxLoad().finally(() => { N.loading = false; }); }
@@ -2015,17 +2015,17 @@
 
   function nxBody(x) {
     const busy = S.nx.busy[x.key];
-    if (busy) return html`<div class="panel"><div class="empty"><i class="spin"></i><b>${busy}</b>دانلود NeoExit و سایفون (حدود ۳۰ مگابایت) و راه‌اندازی، تا چند دقیقه طول می‌کشد. اگر این سرور به گیت‌هاب نرسد، فایل‌ها از سرور دیگر می‌آیند.</div></div>`;
-    if (!x.reachable) return html`<div class="note bad">${x.name} الان به این سرور جواب نمی‌دهد؛ وقتی وصل شد، NeoExit آن همین‌جا دیده می‌شود.</div>`;
-    if (x.old) return html`<div class="note warn">SOPR TUN روی <b>${x.name}</b> قدیمی است و نمی‌تواند NeoExit را نصب یا مدیریت کند. اول آن را به <span class="ltr">${S.ov.node.version}</span> ارتقا دهید.
+    if (busy) return html`<div class="panel"><div class="empty"><i class="spin"></i><b>${busy}</b>دانلود خروجی هوشمند و سایفون (حدود ۳۰ مگابایت) و راه‌اندازی، تا چند دقیقه طول می‌کشد. اگر این سرور به گیت‌هاب نرسد، فایل‌ها از سرور دیگر می‌آیند.</div></div>`;
+    if (!x.reachable) return html`<div class="note bad">${x.name} الان به این سرور جواب نمی‌دهد؛ وقتی وصل شد، خروجی هوشمند آن همین‌جا دیده می‌شود.</div>`;
+    if (x.old) return html`<div class="note warn">SOPR TUN روی <b>${x.name}</b> قدیمی است و نمی‌تواند خروجی هوشمند را نصب یا مدیریت کند. اول آن را به <span class="ltr">${S.ov.node.version}</span> ارتقا دهید.
       <div style="margin-top:10px"><button class="btn sm primary" data-act="upgrade" data-name="${x.key}">${I.upgrade(14)} ارتقای ${x.name}</button></div></div>`;
     if (x.state === "none") return nxInstallCard(x);
-    if (x.state === "installed") return html`<div class="note bad">NeoExit روی <b>${x.name}</b> نصب است ولی جواب نمی‌دهد (سرویسش خاموش است یا بالا نمی‌آید). نصب دوباره، تنظیماتش را نگه می‌دارد.
+    if (x.state === "installed") return html`<div class="note bad">خروجی هوشمند روی <b>${x.name}</b> نصب است ولی جواب نمی‌دهد (سرویسش خاموش است یا بالا نمی‌آید). نصب دوباره، تنظیماتش را نگه می‌دارد.
       <div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="nx-install" data-key="${x.key}">${I.download(14)} نصب دوباره</button><button class="btn sm danger" data-act="nx-uninstall" data-key="${x.key}">${I.trash(14)} حذف</button></div></div>`;
-    if (!x.status || !x.status.api) return html`<div class="note warn">NeoExit <span class="ltr">${x.status ? x.status.version : ""}</span> روی <b>${x.name}</b> قدیمی است؛ برای مدیریت از اینجا، نسخه‌ی تازه را نصب کنید. تنظیماتش می‌ماند.
-      <div style="margin-top:10px"><button class="btn sm primary" data-act="nx-install" data-key="${x.key}">${I.upgrade(14)} به‌روزرسانی NeoExit</button></div></div>`;
+    if (!x.status || !x.status.api) return html`<div class="note warn">خروجی هوشمند <span class="ltr">${x.status ? x.status.version : ""}</span> روی <b>${x.name}</b> قدیمی است؛ برای مدیریت از اینجا، نسخه‌ی تازه را نصب کنید. تنظیماتش می‌ماند.
+      <div style="margin-top:10px"><button class="btn sm primary" data-act="nx-install" data-key="${x.key}">${I.upgrade(14)} به‌روزرسانی خروجی هوشمند</button></div></div>`;
     const st = S.nx.st[x.key];
-    if (!st) return S.nx.err[x.key] ? html`<div class="note bad">NeoExit جواب نداد: ${S.nx.err[x.key]}</div>` : html`<div class="panel"><div class="empty"><i class="spin"></i><b>در حال خواندن…</b></div></div>`;
+    if (!st) return S.nx.err[x.key] ? html`<div class="note bad">خروجی هوشمند جواب نداد: ${S.nx.err[x.key]}</div>` : html`<div class="panel"><div class="empty"><i class="spin"></i><b>در حال خواندن…</b></div></div>`;
     const tab = S.nx.tab || "overview";
     return html`<div class="nx-bar">
         <div class="seg" role="tablist" aria-label="بخش‌ها">${NX_TABS.map(([id, l]) => html`<button type="button" role="tab" aria-selected="${tab === id}" class="${tab === id ? "on" : ""}" data-act="nx-tab" data-tab="${id}">${l}</button>`)}</div>
@@ -2039,14 +2039,14 @@
 
   function nxInstallCard(x) {
     return html`<div class="panel nx-install"><div class="in">
-      <div class="nx-hero">${I.globe(34)}<div><h2>NeoExit روی ${x.name} نصب نیست</h2>
+      <div class="nx-hero">${I.globe(34)}<div><h2>خروجی هوشمند روی ${x.name} نصب نیست</h2>
         <p>خروجی رایگان برای ChatGPT، Claude، Gemini و سرویس‌های دیگری که از بعضی کشورها بسته‌اند. هر سرویس مدام از همه‌ی خروجی‌ها تست می‌شود و خودش به خروجی‌ای می‌رود که باز است، همه روی یک پورت SOCKS5/HTTP برای 3x-ui.</p></div></div>
       <ul class="nx-points">
         <li>${I.check(15)} خروجی‌ها: WARP، سایفون با انتخاب کشور، Opera، SSH به سرور دیگرتان، هر پروکسی SOCKS5/HTTP، و IPv4/IPv6 خود سرور</li>
         <li>${I.check(15)} همه‌ی تنظیماتش از همین صفحه، روی هر سروری که اضافه کرده‌اید</li>
         <li>${I.check(15)} اگر سرور به گیت‌هاب نرسد، فایل‌ها از سرور دیگرتان می‌آیند</li>
       </ul>
-      <button class="btn primary" data-act="nx-install" data-key="${x.key}">${I.download(16)} نصب NeoExit روی ${x.name}</button>
+      <button class="btn primary" data-act="nx-install" data-key="${x.key}">${I.download(16)} نصب خروجی هوشمند روی ${x.name}</button>
     </div></div>`;
   }
 
@@ -2136,7 +2136,7 @@
         </form></div></section>
       <div class="stack">
         <section class="panel"><header><h2>روش دستی در 3x-ui</h2></header><div class="in stack">
-          <p class="help" style="margin:0">فقط ترافیک سرویس‌های هوش مصنوعی از NeoExit می‌رود؛ بقیه مثل قبل.</p>
+          <p class="help" style="margin:0">فقط ترافیک سرویس‌های هوش مصنوعی از خروجی هوشمند می‌رود؛ بقیه مثل قبل.</p>
           <ol class="nx-steps">
             <li><span>در تنظیمات Xray یک خروجی تازه بسازید و این را در حالت JSON بچسبانید. اولین خروجی نگذارید؛ اولی پیش‌فرض همه‌ی ترافیک است.</span><button class="btn sm" data-act="copy" data-text="${JSON.stringify(st.snippet.outbound, null, 2)}">${I.copy(14)} خروجی</button></li>
             <li><span>در قوانین مسیریابی، این قانون را بالای قوانین دیگر (زیر api و مسدودسازی) بگذارید.</span><button class="btn sm" data-act="copy" data-text="${JSON.stringify(st.snippet.rule, null, 2)}">${I.copy(14)} قانون</button></li>
@@ -2145,20 +2145,20 @@
         <section class="panel"><header><h2>روتینگ هوشمند HMray</h2></header><div class="in stack">
           <p class="help" style="margin:0">فهرست دامنه‌ها و IPهایی که قوانین <span class="ltr">ext:hmray.dat:…</span> از آن خوانده می‌شود.</p>
           ${!st.host.xui ? html`<div class="note">3x-ui روی ${x.name} پیدا نشد. دو فایل را دانلود کنید و کنار برنامه‌ی Xray بگذارید (در 3x-ui معمولاً <span class="ltr">/usr/local/x-ui/bin</span>).</div>`
-            : rs.current ? html`<div class="note ok">${I.check(15)} نصب است و به‌روز: <span class="ltr">${rs.dir}</span>${R.auto ? " · با هر به‌روزرسانی NeoExit خودش تازه می‌شود" : ""}</div>`
+            : rs.current ? html`<div class="note ok">${I.check(15)} نصب است و به‌روز: <span class="ltr">${rs.dir}</span>${R.auto ? " · با هر به‌روزرسانی خروجی هوشمند خودش تازه می‌شود" : ""}</div>`
             : html`<div class="note warn">${rs.installed ? html`نسخه‌ی قدیمی‌تری در <span class="ltr">${rs.dir}</span> هست.` : html`هنوز در <span class="ltr">${rs.dir || "3x-ui"}</span> نصب نشده.`}</div>`}
           <div class="row">${R.files.map((f) => html`<a class="btn sm ghost" href="api/neoexit/${nxEnc(x.key)}/api/routing/files/${f.name}" download="${f.name}">${I.download(14)} <span class="ltr">${f.name}</span> <span class="faint small">${size(f.size)}</span></a>`)}
             ${st.host.xui && !rs.current ? html`<button class="btn sm primary" data-act="nx-routing">${rs.installed ? "به‌روز کردن" : "نصب در 3x-ui"}</button>` : ""}</div>
         </div></section>
       </div></div>
       <section class="panel" style="margin-top:16px"><header><h2>راه ساده: کل تنظیمات Xray را بچسبانید</h2></header><div class="in stack">
-        <p class="help" style="margin:0">در 3x-ui بروید به Xray Configs ← Advanced، کل متن را کپی کنید و اینجا بچسبانید. خروجی NeoExit و قوانین، هر کدام سر جای درستش اضافه می‌شود و بقیه‌ی تنظیمات شما دست نمی‌خورد. متن از مرورگر شما بیرون نمی‌رود.</p>
+        <p class="help" style="margin:0">در 3x-ui بروید به Xray Configs ← Advanced، کل متن را کپی کنید و اینجا بچسبانید. خروجی خروجی هوشمند و قوانین، هر کدام سر جای درستش اضافه می‌شود و بقیه‌ی تنظیمات شما دست نمی‌خورد. متن از مرورگر شما بیرون نمی‌رود.</p>
         ${!xr ? html`<div class="note"><i class="spin"></i> در حال بارگذاری…</div>` : html`
         <textarea class="input ltr nx-code" id="nx-mx-text" rows="9" spellcheck="false" aria-label="تنظیمات کامل Xray" placeholder='{ "inbounds": [ ... ], "outbounds": [ ... ], "routing": { ... } }'>${mx.text}</textarea>
         <label class="switch"><input type="checkbox" data-act="nx-mx-smart" ${mx.smart ? "checked" : ""}>روتینگ هوشمند HMray: ترافیک هر دسته به خروجی دلخواه (ایران مستقیم، بازی به ترکیه، تبلیغات مسدود و…)</label>
         ${mx.smart ? html`<div class="nx-cats"><div class="nx-cat"><span>هوش مصنوعی (همه‌ی سرویس‌های AI)</span><b class="ltr">neoexit</b></div>
           ${xr.CATS.map((c) => {
-            const opts = [["", "دست نزن"], ["@block", "مسدود"], ["@direct", "مستقیم از همین سرور"], ["neoexit", "NeoExit"], ...tags.filter((t) => t.protocol !== "blackhole" && t.protocol !== "freedom").map((t) => [t.tag, t.tag])];
+            const opts = [["", "دست نزن"], ["@block", "مسدود"], ["@direct", "مستقیم از همین سرور"], ["neoexit", "خروجی هوشمند"], ...tags.filter((t) => t.protocol !== "blackhole" && t.protocol !== "freedom").map((t) => [t.tag, t.tag])];
             const cur = mx.cats[c.id] !== undefined ? mx.cats[c.id] : c.def;
             const val = opts.some((o) => o[0] === cur) ? cur : c.def.startsWith("@") ? c.def : "";
             return html`<label class="nx-cat"><span>${c.name}</span><select class="input" data-act="nx-cat" data-cat="${c.id}">${opts.map(([v, l]) => html`<option value="${v}" ${v === val ? "selected" : ""}>${l}</option>`)}</select></label>`;
@@ -2183,7 +2183,7 @@
 
   function nxSettings(x, st) {
     const s = st.settings, u = st.update;
-    const ustate = u.state === "downloading" ? "در حال دانلود و بررسی نسخه‌ی تازه…" : u.state === "restarting" ? "نصب شد؛ NeoExit دوباره راه می‌افتد…"
+    const ustate = u.state === "downloading" ? "در حال دانلود و بررسی نسخه‌ی تازه…" : u.state === "restarting" ? "نصب شد؛ خروجی هوشمند دوباره راه می‌افتد…"
       : u.state === "failed" ? html`به‌روزرسانی نشد: <span class="ltr">${u.problem || ""}</span>` : u.newer ? html`نسخه‌ی تازه آماده است: <b class="ltr">${u.latest}</b>`
       : u.err ? html`بررسی نشد: <span class="ltr">${u.err}</span>` : u.latest ? `به‌روز است. آخرین بررسی ${nxAgo(u.checked)}.` : "هنوز بررسی نشده.";
     const host = x.address && x.address.includes(":") ? `[${x.address}]` : x.address;
@@ -2202,17 +2202,17 @@
           ${st.services.map((v) => html`<div class="row nx-svcline"><label class="switch"><input type="checkbox" data-act="nx-svc-on" data-id="${v.id}" ${v.enabled ? "checked" : ""}><span class="ltr">${v.name}</span></label>
             <span class="faint small">${v.domains.length} دامنه${v.custom ? "، اضافه‌شده" : ""}</span><span class="grow"></span><button class="btn sm ghost" data-act="nx-svc" data-id="${v.id}">${I.edit(14)} ویرایش</button></div>`)}
           <div><button class="btn sm" data-act="nx-svc" data-id="">${I.plus(14)} سرویس تازه</button></div></div></section>
-        <section class="panel"><header><h2>نسخه</h2><span class="aside ltr">NeoExit ${u.current}</span></header><div class="in stack">
+        <section class="panel"><header><h2>نسخه</h2><span class="aside ltr">خروجی هوشمند ${u.current}</span></header><div class="in stack">
           <div class="note ${u.newer ? "ok" : u.state === "failed" || u.err ? "warn" : ""}">${ustate}</div>
           ${u.newer && u.notes ? html`<pre class="nx-pre" dir="auto">${u.notes}</pre>` : ""}
           <div class="row"><button class="btn sm ghost" data-act="nx-upd-check">بررسی</button>
             ${u.newer ? html`<button class="btn sm primary" data-act="nx-install" data-key="${x.key}" data-version="${u.latest}">${I.upgrade(14)} نصب <span class="ltr">${u.latest}</span></button>` : ""}</div>
           <p class="help" style="margin:0">نصب از اینجا همان کار نصب اول را می‌کند و تنظیمات می‌ماند؛ سروری که به گیت‌هاب نمی‌رسد هم از این راه به‌روز می‌شود.</p></div></section>
-        <section class="panel"><header><h2>پنل خود NeoExit</h2></header><div class="in stack">
-          <p class="help" style="margin:0">همه‌ی کارهای پنل NeoExit همین‌جا هم هست؛ پنل خودش برای وقتی است که بخواهید مستقیم بازش کنید.</p>
+        <section class="panel"><header><h2>پنل خود خروجی هوشمند</h2></header><div class="in stack">
+          <p class="help" style="margin:0">همه‌ی کارهای پنل خروجی هوشمند همین‌جا هم هست؛ پنل خودش برای وقتی است که بخواهید مستقیم بازش کنید.</p>
           ${login ? html`<dl class="kv"><dt>آدرس</dt><dd><a class="ltr sens" href="https://${host}:${login.port}/${login.path}/" target="_blank" rel="noopener noreferrer">https://${host}:${login.port}/${login.path}/</a></dd><dt>نام کاربری</dt><dd class="ltr">${login.user}</dd></dl>` : ""}
           <div class="row">${login ? "" : html`<button class="btn sm ghost" data-act="nx-login">نمایش آدرس</button>`}<button class="btn sm ghost" data-act="nx-pass">رمز تازه</button></div></div></section>
-        <section class="panel"><header><h2>حذف</h2></header><div class="in"><div class="row"><span class="grow help">NeoExit، تنظیمات و خروجی‌هایش از ${x.name} پاک می‌شود.</span><button class="btn sm danger" data-act="nx-uninstall" data-key="${x.key}">${I.trash(14)} حذف NeoExit</button></div></div></section>
+        <section class="panel"><header><h2>حذف</h2></header><div class="in"><div class="row"><span class="grow help">خروجی هوشمند، تنظیمات و خروجی‌هایش از ${x.name} پاک می‌شود.</span><button class="btn sm danger" data-act="nx-uninstall" data-key="${x.key}">${I.trash(14)} حذف خروجی هوشمند</button></div></div></section>
       </div></div>`;
   }
 
@@ -2296,21 +2296,21 @@
     "nx-tab"(el) { S.nx.tab = el.dataset.tab; S.edit = false; draw(); },
     "nx-install"(el) {
       const k = el.dataset.key, x = (S.nx.list || []).find((s) => s.key === k), v = el.dataset.version || "";
-      openModal(() => confirmView(v ? "به‌روزرسانی NeoExit" : "نصب NeoExit", html`NeoExit ${v ? html`<span class="ltr">${v}</span>` : "(آخرین نسخه)"} روی <b>${x ? x.name : k}</b> ${x && x.state !== "none" ? "دوباره نصب شود؟ تنظیمات و خروجی‌ها می‌مانند." : "نصب شود؟"}`, "nx-install-go", { key: k, version: v }, v || (x && x.state !== "none") ? "نصب" : "نصب NeoExit", I.download));
+      openModal(() => confirmView(v ? "به‌روزرسانی خروجی هوشمند" : "نصب خروجی هوشمند", html`خروجی هوشمند ${v ? html`<span class="ltr">${v}</span>` : "(آخرین نسخه)"} روی <b>${x ? x.name : k}</b> ${x && x.state !== "none" ? "دوباره نصب شود؟ تنظیمات و خروجی‌ها می‌مانند." : "نصب شود؟"}`, "nx-install-go", { key: k, version: v }, v || (x && x.state !== "none") ? "نصب" : "نصب خروجی هوشمند", I.download));
     },
     async "nx-install-go"(el) {
       const k = el.dataset.key, x = (S.nx.list || []).find((s) => s.key === k);
-      closeModal(); S.nx.busy[k] = `در حال نصب NeoExit روی ${x ? x.name : k}…`; draw();
+      closeModal(); S.nx.busy[k] = `در حال نصب خروجی هوشمند روی ${x ? x.name : k}…`; draw();
       try {
         const r = await api("POST", `neoexit/${nxEnc(k)}/install`, { version: el.dataset.version || "" });
         delete S.nx.busy[k]; S.nx.scripts = false;
         await nxLoad();
         if (r.password) openModal(() => nxLoginView(x ? x.name : k, r.user, r.password, r.panel_port, r.panel_path, x));
-        else toast(`NeoExit ${r.version} نصب شد`);
+        else toast(`خروجی هوشمند ${r.version} نصب شد`);
       } catch (e) { delete S.nx.busy[k]; draw(); toast(e.message, "bad"); }
     },
-    "nx-uninstall"(el) { const k = el.dataset.key, x = (S.nx.list || []).find((s) => s.key === k); openModal(() => confirmView("حذف NeoExit", html`NeoExit با همه‌ی تنظیمات و خروجی‌هایش از <b>${x ? x.name : k}</b> پاک شود؟ اگر 3x-ui به پروکسی آن وصل است، آن خروجی از کار می‌افتد.`, "nx-uninstall-go", { key: k }, "حذف NeoExit")); },
-    async "nx-uninstall-go"(el) { closeModal(); await nxAct(() => api("POST", `neoexit/${nxEnc(el.dataset.key)}/uninstall`), "NeoExit حذف شد"); delete S.nx.st[el.dataset.key]; },
+    "nx-uninstall"(el) { const k = el.dataset.key, x = (S.nx.list || []).find((s) => s.key === k); openModal(() => confirmView("حذف خروجی هوشمند", html`خروجی هوشمند با همه‌ی تنظیمات و خروجی‌هایش از <b>${x ? x.name : k}</b> پاک شود؟ اگر 3x-ui به پروکسی آن وصل است، آن خروجی از کار می‌افتد.`, "nx-uninstall-go", { key: k }, "حذف خروجی هوشمند")); },
+    async "nx-uninstall-go"(el) { closeModal(); await nxAct(() => api("POST", `neoexit/${nxEnc(el.dataset.key)}/uninstall`), "خروجی هوشمند حذف شد"); delete S.nx.st[el.dataset.key]; },
     "nx-check"() { nxAct(() => nxApi("POST", "check"), "تست همه‌ی خروجی‌ها شروع شد"); },
     "nx-exit"(el) { nxOpenExit(el.dataset.id); },
     "nx-exit-on"(el) { nxAct(() => nxApi("PUT", "exits/" + el.dataset.id, { enabled: !!el.dataset.on })); },
@@ -2328,7 +2328,7 @@
     "nx-routing"() { nxAct(() => nxApi("POST", "routing/install"), "نصب شد؛ Xray را در 3x-ui ری‌استارت کنید"); },
     async "nx-upd-check"() { try { const u = await nxApi("POST", "update/check"); toast(u.newer ? "نسخه‌ی تازه پیدا شد: " + u.latest : "به‌روز است"); await nxLoad(); } catch (e) { toast(e.message, "bad"); } },
     async "nx-login"() { try { S.nx.login[S.nx.sel] = await api("GET", `neoexit/${nxEnc(S.nx.sel)}/login`); draw(); } catch (e) { toast(e.message, "bad"); } },
-    "nx-pass"() { openModal(() => confirmView("رمز تازه برای پنل NeoExit", "رمز پنل خود NeoExit عوض شود؟ رمز تازه یک بار نشان داده می‌شود.", "nx-pass-go", {}, "رمز تازه", I.lock)); },
+    "nx-pass"() { openModal(() => confirmView("رمز تازه برای پنل خروجی هوشمند", "رمز پنل خود خروجی هوشمند عوض شود؟ رمز تازه یک بار نشان داده می‌شود.", "nx-pass-go", {}, "رمز تازه", I.lock)); },
     async "nx-pass-go"() {
       const x = nxServer();
       try { const r = await api("POST", `neoexit/${nxEnc(x.key)}/password`, {}); const l = await api("GET", `neoexit/${nxEnc(x.key)}/login`); S.nx.login[x.key] = l; openModal(() => nxLoginView(x.name, r.user, r.password, l.port, l.path, x)); }
@@ -2346,8 +2346,8 @@
   function nxLoginView(name, user, pass, port, path, x) {
     const host = x && x.address ? (x.address.includes(":") ? `[${x.address}]` : x.address) : "";
     const url = `https://${host}:${port}/${path}/`;
-    return html`${modalHead("پنل NeoExit روی " + name)}<div class="body stack">
-      <div class="note ok">${I.check(15)} رمز فقط همین یک بار نشان داده می‌شود. همه‌ی کارهای NeoExit از همین صفحه هم انجام می‌شود.</div>
+    return html`${modalHead("پنل خروجی هوشمند روی " + name)}<div class="body stack">
+      <div class="note ok">${I.check(15)} رمز فقط همین یک بار نشان داده می‌شود. همه‌ی کارهای خروجی هوشمند از همین صفحه هم انجام می‌شود.</div>
       <dl class="kv"><dt>آدرس</dt><dd><a class="ltr" href="${url}" target="_blank" rel="noopener noreferrer">${url}</a></dd><dt>نام کاربری</dt><dd class="ltr">${user}</dd></dl>
       ${codeBlock("رمز", pass, "")}</div>
       <footer><span class="grow"></span><button class="btn primary" data-act="close">بستن</button></footer>`;
@@ -2400,7 +2400,7 @@
       <header><div><span class="pname"><b>${plabel(p)}</b>${renameBtn("server", p.name)}</span><span class="ltr faint small">${p.address}${p.label ? ` · ${p.name}` : ""}</span></div><span class="state"><i class="dot ${cls}"></i>${label}</span></header>
       <dl>
         <div><dt>نسخه</dt><dd class="ltr">${p.version || "-"} ${outdated && !up ? html`<span class="tag warn">قدیمی</span>` : p.paired && p.version ? html`<span class="tag">به‌روز</span>` : ""}</dd></div>
-        <div><dt>تانل‌ها</dt><dd>${p.tunnels}${p.neoexit ? html` <a class="tag ok" href="#/neoexit" title="NeoExit روی این سرور روشن است">NeoExit</a>` : ""}</dd></div>
+        <div><dt>تانل‌ها</dt><dd>${p.tunnels}${p.neoexit ? html` <a class="tag ok" href="#/neoexit" title="خروجی هوشمند روی این سرور روشن است">خروجی هوشمند</a>` : ""}</dd></div>
         <div><dt>آخرین ارتباط</dt><dd>${ago(p.last_seen)}</dd></div>
       </dl>
       ${(p.dropped || []).length ? html`<div class="note warn small" style="margin:10px 0 0">${p.dropped.length} تانل این سرور روی ${plabel(p)} دستی حذف شده (<span class="ltr">${p.dropped.join(", ")}</span>) و آنجا ساخته نمی‌شود.
@@ -2957,7 +2957,7 @@
     const via = { tunnel: ["از تانل", "lock"], direct: ["مستقیم", ""], failed: ["ناموفق", "warn"] };
     const probe = (p, l) => html`<div><div class="k">${l}</div><div class="v">${p.ok ? html`<span class="state"><i class="dot ok"></i>${p.ms} ms</span>` : html`<span class="state"><i class="dot bad"></i>وصل نشد</span><div class="faint small ltr">${p.error || ""}</div>`}</div></div>`;
     return html`<div class="panel"><header><h2>دانلودهای این سرور از تانل</h2><span class="aside">${state}</span></header><div class="in stack">
-      <p class="help" style="margin:0">وقتی اینترنت مستقیم سرور قطع یا کند است، یا سایتی مثل GitHub فیلتر شده، دانلود از سایت‌هایی که انتخاب می‌کنید (نصب اسکریپت، apt، git clone، pip و <span class="ltr">neotunnel update</span>) از تانل می‌رود و از سرور خارج به اینترنت وصل می‌شود. اسم سایت هم همان‌جا پیدا می‌شود، پس DNS خراب این سرور مشکلی ایجاد نمی‌کند. بقیه‌ی ترافیک، از جمله ترافیک کاربرها، مثل قبل مستقیم می‌رود.</p>
+      <p class="help" style="margin:0">وقتی اینترنت مستقیم سرور قطع یا کند است، یا سایتی مثل GitHub فیلتر شده، دانلود از سایت‌هایی که انتخاب می‌کنید (نصب اسکریپت، apt، git clone، pip و <span class="ltr">sopr-tun update</span>) از تانل می‌رود و از سرور خارج به اینترنت وصل می‌شود. اسم سایت هم همان‌جا پیدا می‌شود، پس DNS خراب این سرور مشکلی ایجاد نمی‌کند. بقیه‌ی ترافیک، از جمله ترافیک کاربرها، مثل قبل مستقیم می‌رود.</p>
       <label class="switch"><input type="checkbox" data-act="fe-check" data-key="on" ${f.on ? "checked" : ""}>روشن</label>
       ${v.tunnels.length ? html`<div class="field"><label for="f-tun">از کدام تانل</label><select id="f-tun" class="input" data-bind="fe.tunnel" style="max-width:320px">${v.tunnels.map((t) => html`<option value="${t}" ${f.tunnel === t ? "selected" : ""}>${t}</option>`)}</select><span class="help">ترافیک از سرور آن طرف این تانل به اینترنت می‌رود. فقط تانل‌هایی که آن طرفشان SOPR TUN است.</span></div>`
         : html`<div class="note warn">تانلی به یک سرور SOPR TUN ندارید؛ اول یک تانل به سرور خارج بسازید.</div>`}
@@ -2997,7 +2997,7 @@
     return html`<div class="panel"><header><h2>فایروال</h2><span class="aside">${state}</span></header><div class="in stack">
       <p class="help" style="margin:0">همه‌چیز روی کارت شبکه‌ی عمومی (<span class="ltr">${(st.ifaces || []).join(", ") || "-"}</span>) بسته می‌شود، جز آنچه این سرور واقعاً استفاده می‌کند. پورت‌هایی که برنامه‌ها روی آن‌ها گوش می‌دهند هر چند ثانیه خودکار پیدا می‌شوند: اینباند تازه‌ی 3x-ui روی پورت تصادفی خودش باز می‌شود و پورتی که کسی رویش نیست بسته می‌ماند. تانل‌ها و ترافیک داخلشان دست نمی‌خورند.</p>
       <label class="switch"><input type="checkbox" data-act="gd-check" data-key="on" ${g.on ? "checked" : ""}>فایروال روشن</label>
-      <div class="note">همیشه باز است و بسته نمی‌شود: SSH (پورت <span class="ltr">${(st.ssh || []).join(", ")}</span>)، پنل (پورت <span class="ltr">${st.panel || "-"}</span>)، و همه‌ی ترافیک از ${st.peers} آدرس سرورهای مقصد و تانل‌ها. اگر بعد از روشن کردن، پنل تا ۶۰ ثانیه جواب ندهد، فایروال خودش خاموش می‌شود. از ترمینال: <code class="ltr">sudo neotunnel guard off</code></div>
+      <div class="note">همیشه باز است و بسته نمی‌شود: SSH (پورت <span class="ltr">${(st.ssh || []).join(", ")}</span>)، پنل (پورت <span class="ltr">${st.panel || "-"}</span>)، و همه‌ی ترافیک از ${st.peers} آدرس سرورهای مقصد و تانل‌ها. اگر بعد از روشن کردن، پنل تا ۶۰ ثانیه جواب ندهد، فایروال خودش خاموش می‌شود. از ترمینال: <code class="ltr">sudo sopr-tun guard off</code></div>
       <label class="switch"><input type="checkbox" data-act="gd-check" data-key="config_iran" ${g.config_iran ? "checked" : ""}>پورت‌های کانفیگ (فورواردها و اینباندهای Xray) فقط از ایران (<span class="ltr">geoip:ir</span>)</label>
       <div class="field"><span class="lbl">پینگ (ICMP)</span><div class="seg">${[["closed", "بسته"], ["iran", "فقط ایران"], ["open", "باز"]].map(([val, l]) => html`<button type="button" class="${(g.icmp || "closed") === val ? "on" : ""}" data-act="set" data-path="gd.icmp" data-value="${val}">${l}</button>`)}</div><span class="help">سرورهای مقصد همیشه جواب می‌گیرند. پیام‌هایی که یافتن MTU مسیر به آن‌ها نیاز دارد هم همیشه رد می‌شوند.</span></div>
       <div class="form-foot"><button class="btn primary" data-act="save-guard">ذخیره</button><button class="btn ghost" data-act="guard-refresh">تازه‌سازی</button></div>
@@ -3169,8 +3169,8 @@
     return html`<div class="panel"><header><h2>پیش‌فرض تانل‌های جدید</h2></header><div class="in stack">
       <p class="help" style="margin:0">این مقادیر در ساخت تانل (پنل، منو و دستور quick) از قبل انتخاب می‌شوند و هر بار قابل تغییرند.</p>
       <div class="field"><label for="d-enc">رمزنگاری</label><select id="d-enc" class="input" data-bind="defs.encrypt" style="max-width:320px"><option value="">بدون رمزنگاری</option>${S.ov.ciphers.map((c) => html`<option value="${c.name}" ${d.encrypt === c.name ? "selected" : ""}>IPsec ${c.title}</option>`)}<option value="auto" ${d.encrypt === "auto" ? "selected" : ""}>خودکار (هرچه رد شود)</option></select></div>
-      <label class="switch"><input type="checkbox" data-act="def-check" data-key="obfs" ${d.obfs ? "checked" : ""}>اجرای تانل‌ها روی لایه‌ی NeoObfs</label>
-      <div class="field"><label for="d-pad">Padding پیش‌فرض NeoObfs (بایت)</label><input id="d-pad" class="input ltr" type="number" min="0" max="255" data-bind="defs.padding" value="${d.padding || ""}" placeholder="0" style="max-width:160px"></div>
+      <label class="switch"><input type="checkbox" data-act="def-check" data-key="obfs" ${d.obfs ? "checked" : ""}>اجرای تانل‌ها روی لایه‌ی SOPR TUN Obfs</label>
+      <div class="field"><label for="d-pad">Padding پیش‌فرض SOPR TUN Obfs (بایت)</label><input id="d-pad" class="input ltr" type="number" min="0" max="255" data-bind="defs.padding" value="${d.padding || ""}" placeholder="0" style="max-width:160px"></div>
       ${modeField("defs", d.forward_mode, false, "forward_mode")}
       <div class="form-foot"><button class="btn primary" data-act="save-defaults">ذخیره‌ی پیش‌فرض‌ها</button></div>
     </div></div>
@@ -3183,7 +3183,7 @@
       <label class="switch"><input type="checkbox" data-act="def-check" data-key="nightly" ${d.nightly ? "checked" : ""}>تست سرعت شبانه</label>
       <p class="help" style="margin:0">هر شب ساعت ۴:۳۰ به وقت تهران، هر تانل یک تست سبک می‌گیرد: ۴ ثانیه هر جهت با ۴ اتصال، بیرون از آمار ترافیک. نتیجه‌ها در صفحه‌ی هر تانل شب به شب می‌ماند تا افت تدریجی یا محدودسازی ارائه‌دهنده دیده شود، و «بهترین مسیر» پورت‌ها هم بین تانل‌های هم‌اندازه از آن کمک می‌گیرد. تانل خاموش و تانل با حجم ماهانه تست نمی‌شوند.</p>
       <div class="field"><label for="d-wait">رمزنگاری خودکار: مدت صبر روی هر مرحله (دقیقه)</label><input id="d-wait" class="input ltr" type="number" min="1" max="1440" data-bind="defs.auto_wait" value="${d.auto_wait || ""}" placeholder="5" style="max-width:160px">
-        <span class="help">برای تانل‌هایی که رمزنگاری‌شان روی «خودکار» است. ترتیب مراحل: بدون رمز، AES-128، AES-256، ChaCha20، NeoObfs. تانلی که پشتیبانِ سالم دارد مرحله عوض نمی‌کند؛ فقط بررسی می‌شود تا سالم شود. اگر همه‌ی مراحل پشت‌سرهم جواب ندادند، ۳۰ دقیقه استراحت می‌کند و از نو شروع می‌کند.</span></div>
+        <span class="help">برای تانل‌هایی که رمزنگاری‌شان روی «خودکار» است. ترتیب مراحل: بدون رمز، AES-128، AES-256، ChaCha20، SOPR TUN Obfs. تانلی که پشتیبانِ سالم دارد مرحله عوض نمی‌کند؛ فقط بررسی می‌شود تا سالم شود. اگر همه‌ی مراحل پشت‌سرهم جواب ندادند، ۳۰ دقیقه استراحت می‌کند و از نو شروع می‌کند.</span></div>
       <div class="form-foot"><button class="btn primary" data-act="save-defaults">ذخیره</button></div>
     </div></div>`;
   }
@@ -3234,12 +3234,12 @@
           <div class="form-foot"><button class="btn danger" data-act="restore" ${r.busy ? "disabled" : ""}>${I.sync(16)} ${r.busy ? "در حال بازگردانی…" : "بازگردانی روی این سرور"}</button><button class="btn ghost" data-act="restore-cancel">انصراف</button></div>` : ""}
       </div></div>
       <div class="panel"><header><h2>سرویس</h2></header><div class="in stack">
-        <p class="help" style="margin:0">ری‌استارت سرویس، تانل‌های کرنلی را قطع نمی‌کند؛ لایه‌ی NeoObfs و رله‌ها چند ثانیه قطع می‌شوند.</p>
+        <p class="help" style="margin:0">ری‌استارت سرویس، تانل‌های کرنلی را قطع نمی‌کند؛ لایه‌ی SOPR TUN Obfs و رله‌ها چند ثانیه قطع می‌شوند.</p>
         <div class="row"><button class="btn" data-act="restart">${I.sync(16)} ری‌استارت سرویس</button><button class="btn" data-act="sync-all">همگام‌سازی همه‌ی سرورها</button></div></div></div>
       <div class="panel"><header><h2>حذف SOPR TUN</h2></header><div class="in stack">
         <p class="help" style="margin:0">این دستور سرویس، تانل‌ها، IPsec، قوانین فوروارد و مسیریابی، تنظیمات، کلیدها و خود برنامه را از سرور پاک می‌کند. با <span class="ltr">--keep-config</span> تنظیمات برای نصب دوباره می‌ماند.</p>
-        ${codeBlock("حذف کامل (روی همین سرور اجرا کنید)", "sudo neotunnel uninstall", "")}
-        ${codeBlock("حذف و نگه‌داشتن تنظیمات", "sudo neotunnel uninstall --keep-config", "")}</div></div>`;
+        ${codeBlock("حذف کامل (روی همین سرور اجرا کنید)", "sudo sopr-tun uninstall", "")}
+        ${codeBlock("حذف و نگه‌داشتن تنظیمات", "sudo sopr-tun uninstall --keep-config", "")}</div></div>`;
   }
 
   function setAbout() {
@@ -3263,7 +3263,7 @@
       <div class="upd-row ${u && u.newer && !run ? "new" : ""}"><span class="grow">${state}</span>
         <button class="btn sm ghost" data-act="update-check" ${!u || run ? "disabled" : ""}>بررسی دوباره</button>
         ${u && u.newer && !run ? html`<button class="btn sm primary" data-act="update-ask">${I.upgrade(14)} به‌روزرسانی</button>` : ""}</div>
-      <p class="help" style="margin:10px 0 0">پنل هر ساعت نسخه‌ی تازه را از گیت‌هاب بررسی می‌کند. به‌روزرسانی همان کار <code class="ltr">sudo neotunnel update</code> را می‌کند و تانل‌ها و تنظیمات می‌مانند.</p></div></div>`;
+      <p class="help" style="margin:10px 0 0">پنل هر ساعت نسخه‌ی تازه را از گیت‌هاب بررسی می‌کند. به‌روزرسانی همان کار <code class="ltr">sudo sopr-tun update</code> را می‌کند و تانل‌ها و تنظیمات می‌مانند.</p></div></div>`;
   }
 
   async function loadSystem() {
@@ -3490,7 +3490,7 @@
     const fou = !mode.udp && !mode.tcp && !["l2tpv3"].includes(w.mode);
     if (mode.stream) return wizStreamBody(w, mode);
     if (mode.tcp) {
-      // The TCP transport seals its own frames; NeoObfs (UDP) can't go under it.
+      // The TCP transport seals its own frames; SOPR TUN Obfs (UDP) can't go under it.
       const p = wizProt(w, mode);
       return html`${checkBanner(w)}
       <div class="field"><span class="lbl">محافظت</span><div class="choices">
@@ -3507,16 +3507,16 @@
       ${canProtect ? html`<div class="field"><span class="lbl">محافظت</span><div class="choices">
           <button type="button" class="choice ${w.protect === "none" ? "on" : ""}" data-act="wiz-protect" data-value="none"><b>بدون رمزنگاری</b><span>سریع‌ترین. برای ترافیکی که خودش رمز شده (TLS، Xray) کافی است.</span></button>
           <button type="button" class="choice ${w.protect === "ipsec" ? "on" : ""}" data-act="wiz-protect" data-value="ipsec"><b>${I.lock(15)} IPsec در کرنل</b><span>AES-GCM با سرعت کرنل؛ ۳۸ بایت سربار. ترافیک بین دو سرور خوانا نیست.</span></button>
-          <button type="button" class="choice ${w.protect === "obfs" ? "on" : ""}" data-act="wiz-protect" data-value="obfs"><b>${I.mask(15)} NeoObfs</b><span>رمز با XChaCha20 داخل UDP؛ کندتر از کرنل چون در فضای کاربر اجرا می‌شود.</span></button>
+          <button type="button" class="choice ${w.protect === "obfs" ? "on" : ""}" data-act="wiz-protect" data-value="obfs"><b>${I.mask(15)} SOPR TUN Obfs</b><span>رمز با XChaCha20 داخل UDP؛ کندتر از کرنل چون در فضای کاربر اجرا می‌شود.</span></button>
           ${mode.layer === 2 ? html`<button type="button" class="choice ${w.protect === "wg" ? "on" : ""}" data-act="wiz-protect" data-value="wg"><b>${I.lock(15)} روی WireGuard</b><span>تانل لایه ۲ داخل WireGuard می‌رود: رمزنگاری با سرعت کرنل داخل UDP، برای مسیری که ESP یا GRE را می‌اندازد.</span></button>` : ""}
           <button type="button" class="choice ${w.protect === "auto" ? "on" : ""}" data-act="wiz-protect" data-value="auto"><b>${I.sync(15)} خودکار</b><span>بدون رمز شروع می‌شود؛ اگر ترافیک رد نشد، از ساده به پیشرفته یکی‌یکی امتحان می‌کند و هر کدام ${autoWaitMin()} دقیقه فرصت دارد.</span></button>
         </div>
-        ${w.protect === "auto" ? html`<span class="help">ترتیب: بدون رمز، AES-128، AES-256، ChaCha20، NeoObfs. هر بار تانل روی هر دو سرور ری‌استارت می‌شود. اگر پورت‌ها پشتیبانِ سالم داشته باشند، فوری به آن می‌روند و این تانل فقط بررسی می‌شود تا سالم شود.</span>` : ""}
+        ${w.protect === "auto" ? html`<span class="help">ترتیب: بدون رمز، AES-128، AES-256، ChaCha20، SOPR TUN Obfs. هر بار تانل روی هر دو سرور ری‌استارت می‌شود. اگر پورت‌ها پشتیبانِ سالم داشته باشند، فوری به آن می‌روند و این تانل فقط بررسی می‌شود تا سالم شود.</span>` : ""}
         ${w.protect === "ipsec" ? html`<select class="input" data-bind="wiz.encrypt" style="max-width:300px;margin-top:10px" aria-label="الگوریتم">${ov.ciphers.map((c) => html`<option value="${c.name}" ${w.encrypt === c.name ? "selected" : ""}>${c.title}${c.name === lightCipher(w.peer).name ? " · سبک‌ترین برای این سرورها" : ""}</option>`)}</select>
           <span class="help">${lightCipher(w.peer).why}</span>` : ""}</div>`
         : w.mode === "wireguard" && w.dest !== "remote" ? html`<div class="field"><span class="lbl">مبهم‌سازی</span><div class="choices">
           <button type="button" class="choice ${wizProt(w, mode) === "none" ? "on" : ""}" data-act="wiz-protect" data-value="none"><b>WireGuard خالص</b><span>سریع‌ترین؛ رمزنگاری خود WireGuard در کرنل. ولی دست‌دادن (handshake) WireGuard برای DPI قابل تشخیص است.</span></button>
-          <button type="button" class="choice ${wizProt(w, mode) === "obfs" ? "on" : ""}" data-act="wiz-protect" data-value="obfs"><b>${I.mask(15)} WireGuard داخل NeoObfs</b><span>بسته‌های WireGuard داخل NeoObfs می‌روند و روی مسیر مثل نویز دیده می‌شوند؛ وقتی WireGuard بسته یا کند می‌شود. کندتر است، چون NeoObfs در فضای کاربر اجرا می‌شود و دو بار رمز می‌شود.</span></button>
+          <button type="button" class="choice ${wizProt(w, mode) === "obfs" ? "on" : ""}" data-act="wiz-protect" data-value="obfs"><b>${I.mask(15)} WireGuard داخل SOPR TUN Obfs</b><span>بسته‌های WireGuard داخل SOPR TUN Obfs می‌روند و روی مسیر مثل نویز دیده می‌شوند؛ وقتی WireGuard بسته یا کند می‌شود. کندتر است، چون SOPR TUN Obfs در فضای کاربر اجرا می‌شود و دو بار رمز می‌شود.</span></button>
         </div></div>`
         : html`<div class="note">${mode.crypt ? `${pi.t || w.mode} خودش رمزنگاری می‌کند؛ لایه‌ی دیگری لازم نیست.` : "برای دستگاه دیگر، رمزنگاری را با WireGuard انجام دهید."}</div>`}
       ${wizNoPort(w) ? html`<div class="note">${pi.t || w.mode} با میکروتیک بدون پورت اجرا می‌شود (RouterOS آن را داخل UDP نمی‌برد). اگر مسیر این پروتکل را می‌بندد یا میکروتیک پشت NAT است، WireGuard را انتخاب کنید.</div>` : html`<div class="field"><span class="lbl lbl-i"><label for="w-port">پورت UDP</label> <span class="tag ${mode.udp || w.protect === "obfs" ? "" : "ok"}">${mode.udp || w.protect === "obfs" ? "اختیاری" : "لازم نیست"}</span></span>
@@ -3553,14 +3553,14 @@
   }
 
   // The protection that applies to the chosen mode: a TCP tunnel can't run
-  // over NeoObfs and encrypts its own stream instead of using IPsec; a
+  // over SOPR TUN Obfs and encrypts its own stream instead of using IPsec; a
   // connection tunnel's cipher doesn't step automatically either. A router
   // (dest remote) takes none of them: the step doesn't offer them, so a
   // default from the settings must not reach the request either.
   function wizProt(w, mode) {
     if (w.dest === "remote") return "none";
     if (mode.stream && (w.protect === "obfs" || w.protect === "auto")) return "none";
-    // Encrypted kinds take no IPsec; WireGuard alone may go inside NeoObfs.
+    // Encrypted kinds take no IPsec; WireGuard alone may go inside SOPR TUN Obfs.
     if (mode.crypt && !mode.stream) return mode.name === "wireguard" && w.protect === "obfs" ? "obfs" : "none";
     return mode.tcp && w.protect === "obfs" ? "none" : w.protect;
   }
@@ -3572,12 +3572,12 @@
   function wizFinish(w) {
     const ov = S.ov, pi = PROTO[w.mode] || {};
     const mode = ov.modes.find((m) => m.name === w.mode) || {};
-    const prot = { none: "بدون رمزنگاری", ipsec: mode.tcp ? cipherTitle(w.encrypt) : `IPsec ${cipherTitle(w.encrypt)}`, obfs: "NeoObfs", wg: "روی WireGuard", auto: "خودکار" }[wizProt(w, mode)];
+    const prot = { none: "بدون رمزنگاری", ipsec: mode.tcp ? cipherTitle(w.encrypt) : `IPsec ${cipherTitle(w.encrypt)}`, obfs: "SOPR TUN Obfs", wg: "روی WireGuard", auto: "خودکار" }[wizProt(w, mode)];
     return html`${checkBanner(w)}
       <dl class="summary">
         <div><dt>مقصد</dt><dd>${w.dest === "peer" ? w.peer : w.dest === "new" ? w.newName : html`<span class="ltr">${w.remote}</span>`}</dd></div>
         <div><dt>پروتکل</dt><dd>${pi.t || w.mode}${w.underlay === "ipv6" ? " روی IPv6" : ""}</dd></div>
-        <div><dt>محافظت</dt><dd>${mode.crypt ? (wizProt(w, mode) === "obfs" ? "رمزنگاری خودِ پروتکل، داخل NeoObfs" : "رمزنگاری خودِ پروتکل") : prot}</dd></div>
+        <div><dt>محافظت</dt><dd>${mode.crypt ? (wizProt(w, mode) === "obfs" ? "رمزنگاری خودِ پروتکل، داخل SOPR TUN Obfs" : "رمزنگاری خودِ پروتکل") : prot}</dd></div>
         <div><dt>حالت سرعت</dt><dd>${profileName(w.profile)}</dd></div>
         ${w.gaming ? html`<div><dt>گیمینگ</dt><dd>${gameQueue(w) ? `صف هوشمند روی ${gameQueue(w)} Mbit/s (۹۰٪ سرعت اندازه‌گیری‌شده)` : "صف هوشمند: سرعت اندازه گرفته نشد؛ بعد از ساخت در محدودیت‌های تانل حدود ۹۰٪ سرعت تست را بدهید"}</dd></div>` : ""}
         <div><dt>پورت</dt><dd class="ltr">${w.port ? `${mode.tcp ? "TCP" : "UDP"} ${w.port}` : mode.stream ? "تصادفی" : mode.udp || mode.tcp ? "خودکار" : "پروتکل خام"}${mode.stream && mode.name !== "quicmux" ? " + ۲ پورت پشتیبان" : ""}</dd></div>
@@ -3610,7 +3610,7 @@
         <div class="field"><label for="w-p6">محدوده‌ی IPv6 (اختیاری)</label><input id="w-p6" class="input ltr" data-bind="wiz.pool6" value="${w.pool6}" placeholder="fd50::/48"></div>
         <div class="field full"><label for="w-pn">ذخیره به‌عنوان پریست (اختیاری)</label><div class="pf"><input id="w-pn" class="input" dir="auto" maxlength="32" data-bind="wiz.poolName" value="${w.poolName}" placeholder="نام پریست"><button type="button" class="btn sm" data-act="wiz-pool-save">${I.plus(14)} ذخیره</button></div></div>
       </div>` : ""}
-      <span class="help">${manual ? "این تانل یک /30 از IPv4 و یک /64 از IPv6 این محدوده را می‌گیرد؛ 6to4 و تانل‌های روی NeoObfs یک بلوک هم برای لایه‌ی زیرین لازم دارند." : "اگر آدرس‌ها با شبکه‌ی سرور یا تانل دیگری تداخل دارند، پریست دیگری بردارید. پریست‌ها در تنظیمات مدیریت می‌شوند."}</span></div>`;
+      <span class="help">${manual ? "این تانل یک /30 از IPv4 و یک /64 از IPv6 این محدوده را می‌گیرد؛ 6to4 و تانل‌های روی SOPR TUN Obfs یک بلوک هم برای لایه‌ی زیرین لازم دارند." : "اگر آدرس‌ها با شبکه‌ی سرور یا تانل دیگری تداخل دارند، پریست دیگری بردارید. پریست‌ها در تنظیمات مدیریت می‌شوند."}</span></div>`;
   }
 
   // The live check of the current choices.
@@ -3635,12 +3635,12 @@
     const c = w.checks[checkKey(w, w.mode, true)];
     if (!c || c.state === "run") return html`<div class="check run"><i class="spin"></i><div><b>بررسی اتصال با این تنظیمات…</b><span>تانل چند ثانیه روی هر دو سرور بالا می‌آید و پاک می‌شود.</span></div></div>`;
     if (c.state === "old") return html`<div class="check bad">${I.alert(16)}<div><b>سرور مقابل باید به‌روز شود</b><span>نسخه‌ی SOPR TUN روی ${w.peer} تانل اتصال را پیش از ساخت تست نمی‌کند. آن را از صفحه‌ی سرورها به‌روز کنید؛ ساختن تانل مشکلی ندارد.</span></div></div>`;
-    if (c.state === "skip") return html`<div class="check">${I.mask(16)}<div><b>NeoObfs پیش از ساخت سنجیده نمی‌شود</b><span>در فضای کاربر اجرا می‌شود؛ بعد از ساخت، با «تست سرعت» همان تانل بررسی کنید.</span></div></div>`;
+    if (c.state === "skip") return html`<div class="check">${I.mask(16)}<div><b>SOPR TUN Obfs پیش از ساخت سنجیده نمی‌شود</b><span>در فضای کاربر اجرا می‌شود؛ بعد از ساخت، با «تست سرعت» همان تانل بررسی کنید.</span></div></div>`;
     if (c.state === "ok" && c.moved) return html`<div class="check bad">${I.alert(16)}<div><b>پورت <span class="ltr">${c.moved}</span> روی یکی از دو سرور اشغال است</b><span>اتصال روی پورت آزاد <span class="ltr">${c.port}</span> بررسی شد و وصل شد (پینگ ${ms(c.ping)}). تانل با پورت اشغال ساخته نمی‌شود؛ همین پورت را بردارید یا پورت دیگری بدهید.</span>
       <span><button type="button" class="btn sm primary" data-act="set" data-path="wiz.port" data-value="${c.port}">استفاده از پورت ${c.port}</button></span></div></div>`;
     if (c.state === "ok") return html`<div class="check ok">${I.check(16)}<div><b>با این تنظیمات وصل می‌شود</b><span>پینگ ${ms(c.ping)}${c.loss ? `، افت ${c.loss.toFixed(0)}٪` : ""}${c.mtu ? `، MTU ${c.mtu}` : ""}</span></div></div>`;
     if (c.cfg) return html`<div class="check bad">${I.alert(16)}<div><b>این ترکیب ساخته نمی‌شود</b><span title="${c.err || ""}">${errText(c.err)}</span></div></div>`;
-    return html`<div class="check bad">${I.alert(16)}<div><b>با این تنظیمات ترافیک رد نمی‌شود</b><span title="${c.err || ""}">${errText(c.err)}</span><span>${isStreamMode(w.mode) ? (w.mode === "quicmux" ? "پورت UDP دیگری بدهید که بین دو سرور باز باشد." : w.reverse ? "پورت TCP دیگری بدهید که از آن طرف به این سرور باز است، یا مستقیم (Direct) را امتحان کنید." : "پورت TCP دیگری بدهید که بین دو سرور باز است، یا معکوس (Reverse) را امتحان کنید.") : w.mode === "tcp" ? "پورت TCP دیگری بدهید که بین دو سرور باز است." : +w.port ? "پروتکل دیگری امتحان کنید یا NeoObfs را بزنید." : "یک پورت UDP بدهید یا پروتکل دیگری امتحان کنید."}</span></div></div>`;
+    return html`<div class="check bad">${I.alert(16)}<div><b>با این تنظیمات ترافیک رد نمی‌شود</b><span title="${c.err || ""}">${errText(c.err)}</span><span>${isStreamMode(w.mode) ? (w.mode === "quicmux" ? "پورت UDP دیگری بدهید که بین دو سرور باز باشد." : w.reverse ? "پورت TCP دیگری بدهید که از آن طرف به این سرور باز است، یا مستقیم (Direct) را امتحان کنید." : "پورت TCP دیگری بدهید که بین دو سرور باز است، یا معکوس (Reverse) را امتحان کنید.") : w.mode === "tcp" ? "پورت TCP دیگری بدهید که بین دو سرور باز است." : +w.port ? "پروتکل دیگری امتحان کنید یا SOPR TUN Obfs را بزنید." : "یک پورت UDP بدهید یا پروتکل دیگری امتحان کنید."}</span></div></div>`;
   }
 
   function wizRequest(w, peerName) {
@@ -3676,7 +3676,7 @@
     req.forward = "";
     try {
       const r = ((await api("POST", "check", req)) || [])[0] || {};
-      w.checks[key] = r.status === "passed" ? { state: "ok", ping: r.ping_ms, loss: r.loss, mtu: r.mtu, moved: r.moved_from, port: r.port } : oldPeer(r.error) ? { state: "old", err: r.error } : r.status === "skipped" ? (r.error && /NeoObfs/.test(r.error) ? { state: "skip" } : { state: "bad", err: r.error, cfg: true }) : { state: "bad", err: r.error };
+      w.checks[key] = r.status === "passed" ? { state: "ok", ping: r.ping_ms, loss: r.loss, mtu: r.mtu, moved: r.moved_from, port: r.port } : oldPeer(r.error) ? { state: "old", err: r.error } : r.status === "skipped" ? (r.error && /SOPR TUN Obfs/.test(r.error) ? { state: "skip" } : { state: "bad", err: r.error, cfg: true }) : { state: "bad", err: r.error };
     } catch (e) {
       if (/در حال اجراست/.test(e.message) && tries < 8) { setTimeout(() => runCheck(opts, tries + 1), 1500); return; }
       w.checks[key] = { state: "bad", err: e.message, cfg: true };

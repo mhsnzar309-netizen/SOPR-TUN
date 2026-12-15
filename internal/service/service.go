@@ -46,6 +46,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=simple
 ExecStart=%[2]s --instance %[1]s daemon
+Environment=SOPR_TUN_INSTANCE=%[1]s
 Environment=NEOTUNNEL_INSTANCE=%[1]s
 SyslogIdentifier=%[3]s
 Restart=always

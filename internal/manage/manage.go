@@ -319,7 +319,7 @@ func (r *ForwardRequest) check(st *config.State) error {
 	for _, port := range forward.Expand(r.Ports) {
 		for _, p := range st.AgentPorts() {
 			if port == p {
-				return fmt.Errorf("port %d is reserved for neotunnel agent", p)
+				return fmt.Errorf("port %d is reserved for sopr-tun agent", p)
 			}
 		}
 	}

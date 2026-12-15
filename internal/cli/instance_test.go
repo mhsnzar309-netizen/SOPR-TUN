@@ -136,7 +136,7 @@ func childNames(t *testing.T, env ...string) map[string]string {
 }
 
 // childNamesArgs runs the child with extra command-line words after the
-// test flags (as "neotunnel --instance NAME ..." would have them).
+// test flags (as "sopr-tun --instance NAME ..." would have them).
 func childNamesArgs(t *testing.T, args []string, env ...string) map[string]string {
 	t.Helper()
 	c := exec.Command(os.Args[0], append([]string{"-test.run=^TestInstanceDump$", "-test.v"}, args...)...)
@@ -165,7 +165,7 @@ func childNamesArgs(t *testing.T, args []string, env ...string) map[string]strin
 }
 
 // TestInstanceNames: without --instance every package's names are exactly
-// what they always were; with --instance neofast (or NEOTUNNEL_INSTANCE)
+// what they always were; with --instance neofast (or SOPR_TUN_INSTANCE)
 // every one of them is different.
 func TestInstanceNames(t *testing.T) {
 	if instance.Current().Named() {
@@ -206,7 +206,7 @@ func TestInstanceNames(t *testing.T) {
 	if !strings.Contains(nf["service.Unit"], "ExecStart=/X --instance neofast daemon") {
 		t.Errorf("neofast unit:\n%s", nf["service.Unit"])
 	}
-	// --instance wins over NEOTUNNEL_INSTANCE.
+	// --instance wins over SOPR_TUN_INSTANCE.
 	if byFlag := childNamesArgs(t, []string{"run", "--instance", "neofast"}, instance.Env+"=other", "NEOTUNNEL_DIR="+t.TempDir()); byFlag["service.Name"] != "neotunnel-neofast" {
 		t.Errorf("--instance neofast with %s=other: %v", instance.Env, byFlag["service.Name"])
 	}

@@ -26,7 +26,7 @@ QUIC + mux یک رابط IP نمی‌سازد و UDP یا بسته‌های دل
 mkdir -p dist
 CGO_ENABLED=0 go build -trimpath \
   -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.2-sopr' \
-  -o dist/neotunnel-linux-amd64 ./cmd/neotunnel
+  -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
 ```
 
 ## نصب در Ubuntu یا Debian
@@ -34,17 +34,17 @@ CGO_ENABLED=0 go build -trimpath \
 این شاخه هنوز binary منتشرشده ندارد. باینری را از سورس بسازید یا از سیستم build منتقل کنید؛ نصاب دسترسی root می‌خواهد و اجزای شبکه و سرویس systemd را پیکربندی می‌کند.
 
 ```bash
-chmod +x dist/neotunnel-linux-amd64
-sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-boost
+chmod +x dist/sopr-tun-linux-amd64
+sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-boost
 ```
 
-برای سرور مقصد که پنل لازم ندارد، `--no-panel` را هم اضافه کنید. سرور اصلی را با پنل راه‌اندازی کنید و سپس فرمان اتصال مقصد را از پنل بگیرید. برنامهٔ نصب‌شده و سرویس سیستم به دلایل سازگاری همچنان با نام `neotunnel` شناخته می‌شوند.
+برای سرور مقصد که پنل لازم ندارد، `--no-panel` را هم اضافه کنید. سرور اصلی را با پنل راه‌اندازی کنید و سپس فرمان اتصال مقصد را از پنل بگیرید. فرمان کاربر `sopr-tun` است؛ مسیرهای سرویس و تنظیمات قبلی برای حفظ نصب‌های موجود دست‌نخورده می‌مانند.
 
 قبل از نصب روی سرور دارای سرویس یا فایروال فعال، از تنظیمات شبکه نسخهٔ پشتیبان تهیه کنید. این نسخه روی VPS واقعی آزمایش نشده است. ابتدا در محیط آزمایشی نصب و مسیرهای TCP و UDP مورد نیازتان را بررسی کنید.
 
 ## به‌روزرسانی
 
-این شاخه هنوز در بخش GitHub Releases فایل اجرایی ندارد. build سفارشی با شناسهٔ `v0.9.2-sopr` منتشر نشده و به‌روزرسانی خودکار برای این build فعال نیست. تا وقتی نسخهٔ SOPR TUN در Releases منتشر نشده، باینری بعدی را از همین مخزن بسازید و با `install.sh --binary` نصب کنید؛ دستور `neotunnel update` را برای جابه‌جایی نسخه‌ها به کار نبرید.
+این شاخه هنوز در بخش GitHub Releases فایل اجرایی ندارد. build سفارشی با شناسهٔ `v0.9.2-sopr` منتشر نشده و به‌روزرسانی خودکار برای این build فعال نیست. تا وقتی نسخهٔ SOPR TUN در Releases منتشر نشده، باینری بعدی را از همین مخزن بسازید و با `install.sh --binary` نصب کنید؛ دستور `sopr-tun update` را برای جابه‌جایی نسخه‌ها به کار نبرید.
 
 ## آزمایش
 

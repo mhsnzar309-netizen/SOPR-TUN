@@ -4,7 +4,7 @@
 // files.
 //
 // The default instance ("", what NeoTunnel always was) keeps every name it
-// ever had. A named instance (--instance NAME, or NEOTUNNEL_INSTANCE=NAME)
+// ever had. A named instance (--instance NAME, or SOPR_TUN_INSTANCE=NAME)
 // runs beside it on the same server with names of its own, none of which
 // the default instance (or NeoFast's agent) uses, so neither ever touches
 // the other's tunnels, rules or ports:
@@ -38,7 +38,10 @@ import (
 )
 
 // Env names the instance when no --instance flag is given.
-const Env = "NEOTUNNEL_INSTANCE"
+const Env = "SOPR_TUN_INSTANCE"
+
+// LegacyEnv keeps older service units and shell scripts working.
+const LegacyEnv = "NEOTUNNEL_INSTANCE"
 
 // Flag is the global command-line flag naming the instance.
 const Flag = "instance"
@@ -181,11 +184,11 @@ func (i *Instance) FixedPorts() []int {
 	return out
 }
 
-// Default is the default instance: exactly the names NeoTunnel always had.
+// Default keeps the established service and storage names for compatibility.
 func Default() *Instance {
 	return &Instance{
 		Dir: "/etc/neotunnel", RunDir: "/run/neotunnel", Unit: "neotunnel",
-		Binary: "/usr/local/bin/neotunnel", Command: "neotunnel", LogTag: "neotunnel", Process: "neotunnel",
+		Binary: "/usr/local/bin/neotunnel", Command: "sopr-tun", LogTag: "neotunnel", Process: "neotunnel",
 		Sysctl: "/etc/sysctl.d/90-neotunnel.conf", Modules: "/etc/modules-load.d/neotunnel.conf",
 		Update: "/var/log/neotunnel-update.log", KeySalt: "neotunnel/",
 		IfPrefix: "nt-", BenchPrefix: "ntx-",
@@ -319,7 +322,7 @@ func Derive(name, prefix string, slot int) (*Instance, error) {
 	return &Instance{
 		Name: name, Slot: slot,
 		Dir: "/etc/" + unit, RunDir: "/run/" + unit, Unit: unit,
-		Binary: bin, Command: unit, LogTag: unit, Process: proc,
+		Binary: bin, Command: "sopr-tun-" + name, LogTag: unit, Process: proc,
 		Sysctl: "/etc/sysctl.d/90-" + unit + ".conf", Modules: "/etc/modules-load.d/" + unit + ".conf",
 		Update: "/var/log/" + unit + "-update.log", KeySalt: "neotunnel/" + name + "/",
 		IfPrefix: prefix, BenchPrefix: benchPrefix(prefix),

@@ -99,7 +99,7 @@ func Forget() {
 // Only /v1/ paths are passed on.
 func Call(ctx context.Context, method, path string, body []byte) (int, []byte, error) {
 	if !strings.HasPrefix(path, "/v1/") || strings.Contains(path, "..") {
-		return 0, nil, fmt.Errorf("bad NeoExit path %q", path)
+		return 0, nil, fmt.Errorf("bad smart exits path %q", path)
 	}
 	var r io.Reader
 	if body != nil {
@@ -114,7 +114,7 @@ func Call(ctx context.Context, method, path string, body []byte) (int, []byte, e
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return 0, nil, fmt.Errorf("NeoExit isn't running here: %w", err)
+		return 0, nil, fmt.Errorf("smart exits aren't running here: %w", err)
 	}
 	defer resp.Body.Close()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))

@@ -391,34 +391,34 @@ func commands(st *config.State) []CommandGroup {
 	g := []CommandGroup{{
 		Title: "روی همین سرور (" + here + ")",
 		Commands: []Command{
-			{"وضعیت کلی تانل‌ها و سرورها", "sudo neotunnel status", here},
+			{"وضعیت کلی تانل‌ها و سرورها", "sudo sopr-tun status", here},
 			{"منوی تعاملی", "sudo neotunnel", here},
-			{"ترافیک زنده و مجموع مصرف هر تانل", "sudo neotunnel traffic", here},
-			{"آدرس و نام کاربری پنل", "sudo neotunnel panel info", here},
-			{"تغییر رمز پنل", "sudo neotunnel panel password", here},
-			{"بهینه‌سازی شبکه (BBR)", "sudo neotunnel boost", here},
-			{"ارسال دوباره‌ی تنظیمات به همه‌ی سرورها", "sudo neotunnel peer sync", here},
-			{"ارتقای سرورها به نسخه‌ی همین سرور", "sudo neotunnel peer upgrade", here},
-			{"به‌روزرسانی SOPR TUN به آخرین نسخه", "sudo neotunnel update", here},
-			{"حذف کامل SOPR TUN از این سرور", "sudo neotunnel uninstall", here},
+			{"ترافیک زنده و مجموع مصرف هر تانل", "sudo sopr-tun traffic", here},
+			{"آدرس و نام کاربری پنل", "sudo sopr-tun panel info", here},
+			{"تغییر رمز پنل", "sudo sopr-tun panel password", here},
+			{"بهینه‌سازی شبکه (BBR)", "sudo sopr-tun boost", here},
+			{"ارسال دوباره‌ی تنظیمات به همه‌ی سرورها", "sudo sopr-tun peer sync", here},
+			{"ارتقای سرورها به نسخه‌ی همین سرور", "sudo sopr-tun peer upgrade", here},
+			{"به‌روزرسانی SOPR TUN به آخرین نسخه", "sudo sopr-tun update", here},
+			{"حذف کامل SOPR TUN از این سرور", "sudo sopr-tun uninstall", here},
 		},
 	}}
 	for _, p := range st.Peers {
 		cg := CommandGroup{Title: "سرور " + p.Name + " (" + p.Address + ")"}
 		cg.Commands = append(cg.Commands,
-			Command{"تانل 6to4 تا این سرور با فوروارد پورت 443", fmt.Sprintf("sudo neotunnel quick %s --address %s --forward 443", p.Name, p.Address), here},
-			Command{"تانل 6to4 روی پورت UDP دلخواه (مثلاً 3000)", fmt.Sprintf("sudo neotunnel quick %s --port 3000", p.Name), here},
-			Command{"تانل رمزنگاری‌شده (IPsec)", fmt.Sprintf("sudo neotunnel quick %s --encrypt aes-gcm-128", p.Name), here},
-			Command{"تانل مبهم‌شده روی UDP (NeoObfs)", fmt.Sprintf("sudo neotunnel quick %s --obfs --port 8443", p.Name), here},
-			Command{"فوروارد 443 با رد کردن IP واقعی کاربر", fmt.Sprintf("sudo neotunnel quick %s --forward 443 --forward-mode transparent", p.Name), here},
-			Command{"مقایسه‌ی سرعت همه‌ی انواع تانل تا این سرور", "sudo neotunnel bench " + p.Name, here},
-			Command{"دستور نصب/همگام‌سازی برای اجرا روی " + p.Name, "sudo neotunnel peer connect " + p.Name, here},
+			Command{"تانل 6to4 تا این سرور با فوروارد پورت 443", fmt.Sprintf("sudo sopr-tun quick %s --address %s --forward 443", p.Name, p.Address), here},
+			Command{"تانل 6to4 روی پورت UDP دلخواه (مثلاً 3000)", fmt.Sprintf("sudo sopr-tun quick %s --port 3000", p.Name), here},
+			Command{"تانل رمزنگاری‌شده (IPsec)", fmt.Sprintf("sudo sopr-tun quick %s --encrypt aes-gcm-128", p.Name), here},
+			Command{"تانل مبهم‌شده روی UDP (SOPR TUN)", fmt.Sprintf("sudo sopr-tun quick %s --obfs --port 8443", p.Name), here},
+			Command{"فوروارد 443 با رد کردن IP واقعی کاربر", fmt.Sprintf("sudo sopr-tun quick %s --forward 443 --forward-mode transparent", p.Name), here},
+			Command{"مقایسه‌ی سرعت همه‌ی انواع تانل تا این سرور", "sudo sopr-tun bench " + p.Name, here},
+			Command{"دستور نصب/همگام‌سازی برای اجرا روی " + p.Name, "sudo sopr-tun peer connect " + p.Name, here},
 		)
 		for _, t := range st.Tunnels {
 			if _, ok := t.SideOf(p.Name); ok && t.Mode != "" {
 				cg.Commands = append(cg.Commands,
-					Command{"تست سرعت تانل " + t.Name, "sudo neotunnel test " + t.Name, here},
-					Command{"پیدا کردن بهترین MTU تانل " + t.Name, "sudo neotunnel mtu " + t.Name + " --apply", here})
+					Command{"تست سرعت تانل " + t.Name, "sudo sopr-tun test " + t.Name, here},
+					Command{"پیدا کردن بهترین MTU تانل " + t.Name, "sudo sopr-tun mtu " + t.Name + " --apply", here})
 			}
 		}
 		g = append(g, cg)
@@ -879,7 +879,7 @@ func (l *Live) Check(ctx context.Context, req manage.TunnelRequest, all bool, sp
 	if req.Obfs || req.Mode == "obfs" {
 		// NeoObfs runs in the daemon, not as a temporary kernel tunnel.
 		return []bench.Result{{Name: "check", Mode: req.Mode, Status: "skipped",
-			Err: "NeoObfs is checked once created: use the tunnel's speed test"}}, nil
+			Err: "SOPR TUN Obfs is checked once created: use the tunnel's speed test"}}, nil
 	}
 	// A connection tunnel is checked like the others, as a temporary one in
 	// both daemons, the same side listening, and measured over its sessions.

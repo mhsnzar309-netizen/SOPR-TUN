@@ -199,7 +199,7 @@ func instanceName(n string) string {
 
 func commandFor(n string) string {
 	if n == "" {
-		return "neotunnel apply"
+		return "sopr-tun apply"
 	}
 	return "neotunnel-" + n + " apply (installed with: install.sh --instance " + n + ")"
 }

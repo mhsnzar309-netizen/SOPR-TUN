@@ -35,7 +35,7 @@ func historyCmd() *cobra.Command {
 			}
 			if len(h) > 0 {
 				fmt.Println()
-				info("put it back as before a change: neotunnel rollback <id>")
+				info("put it back as before a change: sopr-tun rollback <id>")
 			}
 			return nil
 		},
@@ -47,7 +47,7 @@ func historyCmd() *cobra.Command {
 func rollbackCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "rollback <id>",
-		Short: "Put tunnels and ports back as they were before a change (see: neotunnel history), here and on the peers",
+		Short: "Put tunnels and ports back as they were before a change (see: sopr-tun history), here and on the peers",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ch, err := manage.Rollback(args[0])

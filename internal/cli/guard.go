@@ -83,7 +83,7 @@ func guardCmd() *cobra.Command {
 
 func printGuard(s guard.Status) {
 	if !s.On {
-		info("firewall is off (turn it on: neotunnel guard on)")
+		info("firewall is off (turn it on: sopr-tun guard on)")
 		return
 	}
 	info("guarding %s; %d packet(s) dropped", strings.Join(s.Ifaces, ", "), s.Dropped)

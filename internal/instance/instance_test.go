@@ -9,8 +9,8 @@ import (
 	"testing"
 )
 
-// TestDefaultUnchanged pins every identifier of the default instance to the
-// literal NeoTunnel always used: none may ever change.
+// TestDefaultUnchanged pins persistent identifiers to their legacy names;
+// only the user-facing command alias uses the SOPR TUN brand.
 func TestDefaultUnchanged(t *testing.T) {
 	d := Default()
 	for _, c := range []struct {
@@ -24,7 +24,7 @@ func TestDefaultUnchanged(t *testing.T) {
 		{"Unit", d.Unit, "neotunnel"},
 		{"UnitPath", d.UnitPath(), "/etc/systemd/system/neotunnel.service"},
 		{"Binary", d.Binary, "/usr/local/bin/neotunnel"},
-		{"Command", d.Command, "neotunnel"},
+		{"Command", d.Command, "sopr-tun"},
 		{"LogTag", d.LogTag, "neotunnel"},
 		{"Process", d.Process, "neotunnel"},
 		{"Sysctl", d.Sysctl, "/etc/sysctl.d/90-neotunnel.conf"},

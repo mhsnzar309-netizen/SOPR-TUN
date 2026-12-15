@@ -19,7 +19,7 @@ func instanceCmd() *cobra.Command {
 		Use:   "instance",
 		Short: "Show this SOPR TUN instance's names (state, unit, interfaces, tables, rules, ports)",
 		Long: "SOPR TUN can run more than once on a server: the default instance and\n" +
-			"named ones (--instance NAME, or NEOTUNNEL_INSTANCE=NAME), each with its own\n" +
+			"named ones (--instance NAME, or SOPR_TUN_INSTANCE=NAME), each with its own\n" +
 			"state, service, interfaces, nftables tables, routing rules and ports, so\n" +
 			"none ever touches another's. Without a subcommand: show this one's names.",
 		Args: cobra.NoArgs,
@@ -166,7 +166,7 @@ func showInstance(in *instance.Instance, asJSON bool) error {
 		{"ip rules", fmt.Sprintf("%d, %d, %d, %d", in.PrioPublic, in.PrioOuter, in.PrioMain, in.PrioReturn)},
 		{"fwmarks", fmt.Sprintf("0x%04x0000-0x%04xffff", in.MarkClass, in.MarkCheck)},
 		{"ports", fmt.Sprintf("probe %d, relay %d, downloads %d, tests %d-%d, random %d-%d", in.ProbePort, in.RelayPort, in.FetchPort, in.BenchPort, in.BenchPort+6, in.PortMin, in.PortMax-1)},
-		{"tunnel ports", fmt.Sprintf("WireGuard from %d, NeoObfs from %d, TCP from %d", in.WGPort, in.ObfsPort, in.TCPPort)},
+		{"tunnel ports", fmt.Sprintf("WireGuard from %d, SOPR TUN Obfs from %d, TCP from %d", in.WGPort, in.ObfsPort, in.TCPPort)},
 		{"inner pool", in.Pool4},
 	}
 	for _, r := range rows {

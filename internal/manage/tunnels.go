@@ -619,7 +619,7 @@ type TunnelOpts struct {
 }
 
 // reservedPorts can't be used as tunnel ports.
-var reservedPorts = map[uint16]string{uint16(instance.Current().LegacyAgentPort): "neotunnel agent", uint16(instance.Current().ProbePort): "neotunnel tests", 22: "SSH"}
+var reservedPorts = map[uint16]string{uint16(instance.Current().LegacyAgentPort): "sopr-tun agent", uint16(instance.Current().ProbePort): "sopr-tun tests", 22: "SSH"}
 
 func portAvailable(st *config.State, port uint16, self string) error {
 	if what, bad := reservedPorts[port]; bad {
@@ -630,7 +630,7 @@ func portAvailable(st *config.State, port uint16, self string) error {
 	}
 	for _, p := range st.AgentPorts() {
 		if int(port) == p {
-			return fmt.Errorf("port %d is reserved for neotunnel agent", port)
+			return fmt.Errorf("port %d is reserved for sopr-tun agent", port)
 		}
 	}
 	if other := portUser(st, port); other != "" && other != self {

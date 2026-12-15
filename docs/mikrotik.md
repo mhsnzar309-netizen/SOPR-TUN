@@ -27,7 +27,7 @@ neotunnel tunnel mikrotik <name>
 
 بعد از اینترفیس‌ها، آدرس داخلی سمت روتر (`/ip address` و برای IPv6 `/ipv6 address ... advertise=no`) روی همان اینترفیس گذاشته می‌شود. اگر DSCP ثابت تنظیم شده باشد، `dscp=` هم اضافه می‌شود.
 
-**پشتیبانی نمی‌شود** (دستور خطا می‌دهد و دلیلش را می‌گوید): GRETAP و GENEVE (میکروتیک ندارد؛ به جایش EoIP، VXLAN یا L2TPv3)، اجرای GRE/IPIP/SIT روی پورت UDP (FOU)، EoIP روی پورت UDP، و NeoObfs و TCP که فقط بین دو سرور SOPR TUN کار می‌کنند.
+**پشتیبانی نمی‌شود** (دستور خطا می‌دهد و دلیلش را می‌گوید): GRETAP و GENEVE (میکروتیک ندارد؛ به جایش EoIP، VXLAN یا L2TPv3)، اجرای GRE/IPIP/SIT روی پورت UDP (FOU)، EoIP روی پورت UDP، و SOPR TUN Obfs و TCP که فقط بین دو سرور SOPR TUN کار می‌کنند.
 
 ## مثال: 6to4
 

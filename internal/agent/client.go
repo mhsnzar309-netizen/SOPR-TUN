@@ -424,7 +424,7 @@ func (c *Client) NeoExitUninstall(ctx context.Context) error {
 	return c.do(ctx, "POST", "/v1/neoexit/uninstall", struct{}{}, nil, nil)
 }
 
-// NeedFiles starts the error of a node that couldn't download NeoExit.
-const NeedFiles = "no NeoExit release here"
+// NeedFiles starts the error of a node that couldn't download smart exits.
+const NeedFiles = "no smart exits release here"
 
-var ErrNeedFiles = errors.New("the server could not download NeoExit")
+var ErrNeedFiles = errors.New("the server could not download smart exits")

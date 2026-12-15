@@ -1168,7 +1168,7 @@ table.t tr.click:hover td { background: color-mix(in srgb, var(--card-2) 60%, tr
   .hrow .btn { justify-self: start; }
 }
 
-/* ---------- NeoExit ---------- */
+/* ---------- خروجی هوشمند ---------- */
 .nx-servers { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
 .nx-servers button { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer; text-align: start; font: inherit; transition: border-color var(--t-fast) ease, background-color var(--t-fast) ease; }
 .nx-servers button > span { display: flex; flex-direction: column; gap: 2px; }

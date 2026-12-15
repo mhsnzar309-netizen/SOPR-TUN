@@ -2,7 +2,7 @@
 
 # چند نئوتانل روی یک سرور (حالت instance)
 
-نئوتانل می‌تواند روی یک سرور بیش از یک بار نصب شود: نسخه‌ی **پیش‌فرض** (همان `neotunnel` همیشگی) و یک یا چند نسخه‌ی **نام‌دار** (مثلاً `neofast`). هر نسخه‌ی نام‌دار برنامه، سرویس، تنظیمات، اینترفیس‌ها، جدول‌های nftables، قانون‌های مسیریابی (ip rule)، markها و پورت‌های خودش را دارد و هیچ‌وقت به تانل‌ها، قانون‌ها و پورت‌های نسخه‌ی دیگر دست نمی‌زند: ری‌استارت، به‌روزرسانی، `doctor --fix` و حذف یکی، دیگری را عوض نمی‌کند.
+SOPR TUN می‌تواند روی یک سرور بیش از یک بار نصب شود: نسخه‌ی **پیش‌فرض** (`sopr-tun`) و یک یا چند نسخه‌ی **نام‌دار** (مثلاً `neofast`). هر نسخه‌ی نام‌دار فرمان، سرویس، تنظیمات، اینترفیس‌ها، جدول‌های nftables، قانون‌های مسیریابی (ip rule)، markها و پورت‌های خودش را دارد و هیچ‌وقت به تانل‌ها، قانون‌ها و پورت‌های نسخه‌ی دیگر دست نمی‌زند: ری‌استارت، به‌روزرسانی، `doctor --fix` و حذف یکی، دیگری را عوض نمی‌کند.
 
 بدون `--instance` همه‌چیز دقیقاً مثل قبل است: همان نام‌ها، همان مسیرها، همان اولویت‌ها و همان فایل سرویس.
 
@@ -28,9 +28,9 @@ f=/root/neotunnel-linux-amd64; chmod +x "$f" && "$f" setup --instance neofast
 </div>
 
 ```bash
-neotunnel-neofast instance preflight --panel-port 2097
-neotunnel-neofast instance          # همه‌ی نام‌های این نسخه
-neotunnel-neofast instance show --json
+sopr-tun-neofast instance preflight --panel-port 2097
+sopr-tun-neofast instance          # همه‌ی نام‌های این نسخه
+sopr-tun-neofast instance show --json
 ```
 
 <div dir="rtl">
@@ -42,9 +42,9 @@ neotunnel-neofast instance show --json
 </div>
 
 ```bash
-sudo neotunnel-neofast status
-sudo neotunnel --instance neofast status
-sudo NEOTUNNEL_INSTANCE=neofast neotunnel status   # --instance بر متغیر محیطی مقدم است
+sudo sopr-tun-neofast status
+sudo sopr-tun --instance neofast status
+sudo SOPR_TUN_INSTANCE=neofast sopr-tun status   # --instance بر متغیر محیطی مقدم است
 ```
 
 <div dir="rtl">
@@ -58,7 +58,7 @@ sudo NEOTUNNEL_INSTANCE=neofast neotunnel status   # --instance بر متغیر 
 </div>
 
 ```bash
-curl -fsSL .../install.sh | sudo bash -s -- --instance neofast --no-panel --no-menu && sudo neotunnel-neofast apply '<کلید>'
+curl -fsSL .../install.sh | sudo bash -s -- --instance neofast --no-panel --no-menu && sudo sopr-tun-neofast apply '<کلید>'
 ```
 
 <div dir="rtl">
@@ -71,7 +71,7 @@ curl -fsSL .../install.sh | sudo bash -s -- --instance neofast --no-panel --no-m
 
 ```bash
 curl -fsSL .../uninstall.sh | sudo bash -s -- --instance neofast   # فقط neofast
-sudo neotunnel-neofast uninstall                                    # همان
+sudo sopr-tun-neofast uninstall                                    # همان
 ```
 
 <div dir="rtl">
@@ -91,14 +91,14 @@ sudo neotunnel-neofast uninstall                                    # همان
 | mark و شماره‌ی جدول مسیریابی | `0x4e54`–`0x4e57xxxx` | `0x4e60`–`0x4e63xxxx` |
 | پورت‌های ثابت | 7710، 7711، 7712، 7713، 40417–40422 | 7810، 7811، 7812، 7813، 40517–40522 |
 | پورت‌های تصادفی (پنل، ارتباط سرورها، relay) | 20000–60000 | 61000–65000 |
-| پورت تانل‌ها از | WireGuard 51820، NeoObfs 30443، TCP 31443 | 61820، 62443، 63443 |
+| پورت تانل‌ها از | WireGuard 51820، SOPR TUN Obfs 30443، TCP 31443 | 61820، 62443، 63443 |
 | رنج آدرس داخلی | `10.77.0.0/16` | `10.81.0.0/16` |
 
 اولویت‌های 7400–7499 و markهای `0x4E46xxxx` مال agent خود NeoFast است و هیچ نسخه‌ای از نئوتانل از آن‌ها استفاده نمی‌کند. پیشوند اینترفیس ۲ یا ۳ حرف است که به `-` ختم می‌شود (مثل `nf-`)، تا نام تانل (تا ۱۰ حرف) و lane آن در ۱۵ حرف لینوکس جا شود، و نمی‌تواند با `nt-`/`ntx-` یا اینترفیس‌های برنامه‌های دیگر (`eth`، `wg`، `br`، `veth`…) هم‌پوشانی داشته باشد.
 
 ## محدودیت‌ها
 
-- NeoExit یکی برای کل سرور است و فقط نسخه‌ی پیش‌فرض آن را نصب یا حذف می‌کند.
+- خروجی هوشمند یکی برای کل سرور است و فقط نسخه‌ی پیش‌فرض آن را نصب یا حذف می‌کند.
 - تنظیم شبکه (boost) را اگر نسخه‌ی پیش‌فرض انجام داده باشد، نسخه‌ی نام‌دار دوباره انجام نمی‌دهد.
 - به‌روزرسانی از پنل و `update` نصاب را از گیت‌هاب می‌گیرند؛ تا وقتی نصاب منتشرشده `--instance` را نشناسد، نسخه‌ی نام‌دار را آفلاین (با `setup --instance NAME` یا `install.sh --binary`) به‌روز کنید.
 

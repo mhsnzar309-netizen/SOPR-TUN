@@ -126,7 +126,7 @@ func Run(ctx context.Context) error {
 	signal.Notify(hup, syscall.SIGHUP)
 	term := make(chan os.Signal, 1)
 	signal.Notify(term, syscall.SIGTERM)
-	log.Printf("neotunnel daemon started, key %s", identity.Fingerprint(id.PublicString()))
+	log.Printf("sopr-tun daemon started, key %s", identity.Fingerprint(id.PublicString()))
 
 	t := time.NewTicker(reconcileEvery)
 	defer t.Stop()

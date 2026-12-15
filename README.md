@@ -57,13 +57,13 @@ cd SOPR-TUN
 mkdir -p dist
 CGO_ENABLED=0 go build -trimpath \
   -ldflags '-s -w -X neotunnel/internal/version.Version=v0.9.2-sopr' \
-  -o dist/neotunnel-linux-amd64 ./cmd/neotunnel
-sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-boost
+  -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
+sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-boost
 ```
 
 <div dir="rtl">
 
-برای سرور ARM64 هنگام build، `GOARCH=arm64` را پیش از `go build` بگذارید و نام خروجی را `neotunnel-linux-arm64` انتخاب کنید. نصاب دسترسی root می‌خواهد، اجزای شبکه و سرویس systemd را پیکربندی می‌کند و آدرس و رمز پنل را نشان می‌دهد:
+برای سرور ARM64 هنگام build، `GOARCH=arm64` را پیش از `go build` بگذارید و نام خروجی را `sopr-tun-linux-arm64` انتخاب کنید. نصاب دسترسی root می‌خواهد، اجزای شبکه و سرویس systemd را پیکربندی می‌کند و آدرس و رمز پنل را نشان می‌دهد:
 
 </div>
 
@@ -81,13 +81,13 @@ sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-boost
 </div>
 
 ```bash
-sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --port 2096 --no-boost
-sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-panel --no-boost
+sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --port 2096 --no-boost
+sudo bash install.sh --binary "$PWD/dist/sopr-tun-linux-amd64" --no-panel --no-boost
 ```
 
 <div dir="rtl">
 
-برای به‌روزرسانی این build سفارشی، باینری تازه را از همین شاخه بسازید و دوباره با `--binary` نصب کنید. پیش از انتشار رسمی، دستور `neotunnel update` را برای جابه‌جایی نسخه‌ها به کار نبرید. گواهی پنل self-signed است؛ بار اول هشدار مرورگر را تأیید کنید.
+برای به‌روزرسانی این build سفارشی، باینری تازه را از همین شاخه بسازید و دوباره با `--binary` نصب کنید. پیش از انتشار رسمی، دستور `sopr-tun update` را برای جابه‌جایی نسخه‌ها به کار نبرید. گواهی پنل self-signed است؛ بار اول هشدار مرورگر را تأیید کنید.
 
 </details>
 
@@ -102,12 +102,12 @@ sudo bash install.sh --with-xui
 یا بعداً از پنل وب/خط فرمان اجرا کنید:
 
 ```bash
-sudo neotunnel xui install
-sudo neotunnel xui status
-sudo neotunnel xui credentials
-sudo neotunnel xui restart
-sudo neotunnel xui uninstall       # پایگاه داده را نگه می‌دارد
-sudo neotunnel xui uninstall --purge
+sudo sopr-tun xui install
+sudo sopr-tun xui status
+sudo sopr-tun xui credentials
+sudo sopr-tun xui restart
+sudo sopr-tun xui uninstall       # پایگاه داده را نگه می‌دارد
+sudo sopr-tun xui uninstall --purge
 ```
 
 این تگ منسوخ شده و فایل رسمی نصب ندارد؛ نصب‌کننده سورس همان نسخه را با commit ثابت می‌سازد. ساخت به Go 1.25.1 نیاز دارد و فعلاً روی Ubuntu/Debian با معماری amd64 و arm64 فعال است. نصب پنل، ابزارهای build را موقت می‌گیرد و چند دقیقه طول می‌کشد. حساب ورود تازه فقط یک بار نمایش داده می‌شود؛ دستور `xui credentials` رمز را عوض می‌کند و دوباره نشان می‌دهد.
@@ -116,7 +116,7 @@ sudo neotunnel xui uninstall --purge
 
 ### نصب آفلاین
 
-باینری را بسازید یا از سیستم build به سرور با `scp` منتقل کنید، سپس همان دستور `install.sh --binary /path/to/neotunnel-linux-amd64` را اجرا کنید. پس از انتشار فایل‌های رسمی در [Releases](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases)، می‌توان از نصاب آنلاین و checksum انتشار استفاده کرد.
+باینری را بسازید یا از سیستم build به سرور با `scp` منتقل کنید، سپس همان دستور `install.sh --binary /path/to/sopr-tun-linux-amd64` را اجرا کنید. پس از انتشار فایل‌های رسمی در [Releases](https://github.com/mhsnzar309-netizen/SOPR-TUN/releases)، می‌توان از نصاب آنلاین و checksum انتشار استفاده کرد.
 
 ## شروع در سه قدم
 
@@ -207,14 +207,14 @@ sudo neotunnel xui uninstall --purge
 | VXLAN / GENEVE | 2 | IPv4 یا IPv6 | همیشه UDP | VXLAN |
 | L2TPv3 | 2 | IPv4 یا IPv6 | UDP یا IP 115 | L2TPv3 ایستا |
 | **WireGuard** (رمزدار) | 3 | IPv4 یا IPv6 | همیشه UDP | WireGuard (RouterOS 7) |
-| **NeoObfs** (رمزدار، مبهم) | 3 | IPv4 یا IPv6 | همیشه UDP | — |
+| **SOPR TUN Obfs** (رمزدار، مبهم) | 3 | IPv4 یا IPv6 | همیشه UDP | — |
 | **TCP** (آخرین راه) | 3 | IPv4 یا IPv6 | همیشه TCP | — |
 | **QUIC + mux** | 4 (اتصال) | TCP کاربران روی UDP | همیشه UDP | — |
 
 - **بستر IPv6**: اگر هر دو سرور IPv6 دارند، در ویزارد «IPv6» را بزنید؛ آدرس‌ها خودکار پیدا می‌شوند و GRE و IPIP به نسخه‌ی IPv6 خود تبدیل می‌شوند.
 - **TCP** برای مسیرهایی است که نه UDP رد می‌کنند و نه پروتکل خام؛ TCP روی TCP زیر افت بسته کند می‌شود، پس فقط وقتی بقیه وصل نشدند.
-- **رمزنگاری**: IPsec در کرنل (AES-GCM یا ChaCha20) برای هر تانل کرنلی، با کلیدهایی که از رمز مشترک خود تانل ساخته می‌شوند؛ یا WireGuard، NeoObfs، QUIC و TCP رمزدار.
-- **رمزنگاری خودکار**: تانل بدون رمز شروع می‌شود و تا ترافیک رد می‌شود دست نمی‌خورد. اگر رد نشد، به ترتیب AES-128، AES-256، ChaCha20 و NeoObfs را امتحان می‌کند؛ روی هر مرحله تانل را ری‌استارت می‌کند و ۵ دقیقه صبر می‌کند. تانلی که پورت‌هایش پشتیبانِ سالم دارند فقط بررسی می‌شود تا سالم شود.
+- **رمزنگاری**: IPsec در کرنل (AES-GCM یا ChaCha20) برای هر تانل کرنلی، با کلیدهایی که از رمز مشترک خود تانل ساخته می‌شوند؛ یا WireGuard، SOPR TUN Obfs، QUIC و TCP رمزدار.
+- **رمزنگاری خودکار**: تانل بدون رمز شروع می‌شود و تا ترافیک رد می‌شود دست نمی‌خورد. اگر رد نشد، به ترتیب AES-128، AES-256، ChaCha20 و SOPR TUN Obfs را امتحان می‌کند؛ روی هر مرحله تانل را ری‌استارت می‌کند و ۵ دقیقه صبر می‌کند. تانلی که پورت‌هایش پشتیبانِ سالم دارند فقط بررسی می‌شود تا سالم شود.
 - **چند تانل پشتیبان برای هر پورت**: اگر تانل فعال ترافیک رد نکند، پورت حدود ۲۰ ثانیه بعد به اولین پشتیبانی می‌رود که کار می‌کند و وقتی تانل بالاتر سالم شد برمی‌گردد.
 - **Address pool**: پریست‌های آماده و پریست‌های خودتان برای آدرس داخلی تانل‌ها؛ در ساخت تانل هم می‌شود محدوده را دستی داد.
 - **MTU خودکار**: برای همه‌ی تانل‌ها MTU واقعی مسیر تا سرور مقابل اندازه‌گیری و با سربار همه‌ی لایه‌ها تنظیم می‌شود و هر ۳۰ دقیقه دوباره سنجیده می‌شود (مگر MTU را دستی داده باشید). بسته‌های UDP فورواردشده (مثل وایرگارد X-UI) که از MTU تانل بزرگ‌ترند، به جای دور ریخته شدن تکه می‌شوند.
@@ -256,17 +256,17 @@ sudo neotunnel xui uninstall --purge
 
 ## خط فرمان
 
-همه‌ی کارهای پنل از ترمینال هم انجام می‌شود؛ `sudo neotunnel` منوی تعاملی را باز می‌کند.
+همه‌ی کارهای پنل از ترمینال هم انجام می‌شود؛ `sudo sopr-tun` منوی تعاملی را باز می‌کند.
 
 </div>
 
 ```bash
-sudo neotunnel quick germany --address 198.51.100.24 --forward 443          # 6to4 + فوروارد در یک مرحله
-sudo neotunnel quick holland --address 203.0.113.57 --mode gre --port 3001 \
+sudo sopr-tun quick germany --address 198.51.100.24 --forward 443          # 6to4 + فوروارد در یک مرحله
+sudo sopr-tun quick holland --address 203.0.113.57 --mode gre --port 3001 \
      --encrypt aes-gcm-128 --forward 2053 --forward-to 443                  # GRE رمزدار روی UDP
-sudo neotunnel tunnel add mk1 --kind eoip --remote 203.0.113.99 --tunnel-id 10   # EoIP به میکروتیک
-sudo neotunnel tunnel limit t1 --rate 200 --quota 500                        # سقف سرعت و حجم
-sudo neotunnel bench germany                                                 # مقایسه‌ی همه‌ی انواع
+sudo sopr-tun tunnel add mk1 --kind eoip --remote 203.0.113.99 --tunnel-id 10   # EoIP به میکروتیک
+sudo sopr-tun tunnel limit t1 --rate 200 --quota 500                        # سقف سرعت و حجم
+sudo sopr-tun bench germany                                                 # مقایسه‌ی همه‌ی انواع
 ```
 
 <div dir="rtl">
@@ -281,7 +281,7 @@ sudo neotunnel bench germany                                                 # �
 | `forward add\|set <tunnel> <ports> [--to] [--proto] [--mode nat\|transparent\|proxy]` | فوروارد پورت |
 | `peer add\|list\|link\|sync\|upgrade\|remove` | سرورهای مقصد (با حذف، تانل‌ها روی خود آن سرور هم حذف می‌شوند) |
 | `master list\|forget\|keep\|auto-forget` | روی سرور مقصد: سرورهای اصلی؛ جدا شدن از سروری که دیگر نیست |
-| `exit status\|install\|remove [server]` | NeoExit (خروجی رایگان برای سرویس‌های هوش مصنوعی) روی همین سرور یا سرورهای مقصد؛ بقیه‌ی کارهایش در صفحه‌ی NeoExit پنل |
+| `exit status\|install\|remove [server]` | خروجی هوشمند (خروجی رایگان برای سرویس‌های هوش مصنوعی) روی همین سرور یا سرورهای مقصد؛ بقیه‌ی کارهایش در صفحه‌ی خروجی هوشمند پنل |
 | `tunnel remove <name> --local` | حذف تانل سرور اصلی فقط روی همین سرور، وقتی سرور اصلی در دسترس نیست |
 | `test <tunnel>` / `bench <server>` / `mtu <tunnel>` | تست سرعت، مقایسه، بهترین MTU |
 | `traffic` / `status` / `doctor` | ترافیک زنده، وضعیت و عیب‌یابی |
@@ -300,14 +300,14 @@ sudo neotunnel bench germany                                                 # �
 
 ## چند نئوتانل روی یک سرور
 
-با `--instance NAME` (یا `NEOTUNNEL_INSTANCE=NAME`) یک نئوتانل جدا کنار نسخه‌ی پیش‌فرض نصب می‌شود، با برنامه (`neotunnel-NAME`)، سرویس، تنظیمات، اینترفیس‌ها (`nf-*` برای `neofast`)، جدول‌های nftables، قانون‌های مسیریابی و پورت‌های خودش؛ هیچ‌کدام به دیگری دست نمی‌زنند. بدون `--instance` همه‌چیز مثل همیشه است. نصاب پیش از هر تغییری بررسی می‌کند که چیزی از این نام‌ها گرفته نشده باشد. جزئیات و جدول نام‌ها: [docs/instances.md](docs/instances.md).
+با `--instance NAME` (یا `SOPR_TUN_INSTANCE=NAME`) یک نسخه‌ی جدا کنار پیش‌فرض نصب می‌شود، با فرمان (`sopr-tun-NAME`)، سرویس، تنظیمات، اینترفیس‌ها (`nf-*` برای `neofast`)، جدول‌های nftables، قانون‌های مسیریابی و پورت‌های خودش؛ هیچ‌کدام به دیگری دست نمی‌زنند. بدون `--instance` همه‌چیز مثل همیشه است. نصاب پیش از هر تغییری بررسی می‌کند که چیزی از این نام‌ها گرفته نشده باشد. جزئیات و جدول نام‌ها: [docs/instances.md](docs/instances.md).
 
 ## سؤال‌های رایج
 
 <details>
 <summary><b>تانل ساخته شد ولی ترافیک رد نمی‌شود.</b></summary>
 
-احتمالاً مسیر پروتکل خام (41 یا 47) را نمی‌گذارد. در ویزارد «بررسی سریع همه» را بزنید یا تانل را روی یک پورت UDP بسازید. اگر هیچ UDP‌ای رد نشد، TCP را امتحان کنید. `sudo neotunnel doctor` هم مشکلات رایج را پیدا می‌کند.
+احتمالاً مسیر پروتکل خام (41 یا 47) را نمی‌گذارد. در ویزارد «بررسی سریع همه» را بزنید یا تانل را روی یک پورت UDP بسازید. اگر هیچ UDP‌ای رد نشد، TCP را امتحان کنید. `sudo sopr-tun doctor` هم مشکلات رایج را پیدا می‌کند.
 </details>
 
 <details>
@@ -325,7 +325,7 @@ sudo neotunnel bench germany                                                 # �
 <details>
 <summary><b>حذف کامل</b></summary>
 
-`sudo neotunnel uninstall` تانل‌ها، IPsec، قوانین، تنظیمات و خود برنامه را پاک می‌کند، و به سرورهای مقصد هم می‌گوید تانل‌های این سرور را پاک کنند. با `--keep-config` تنظیمات می‌ماند و سرورهای مقصد دست نمی‌خورند.
+`sudo sopr-tun uninstall` تانل‌ها، IPsec، قوانین، تنظیمات و خود برنامه را پاک می‌کند، و به سرورهای مقصد هم می‌گوید تانل‌های این سرور را پاک کنند. با `--keep-config` تنظیمات می‌ماند و سرورهای مقصد دست نمی‌خورند.
 </details>
 
 <details>
@@ -333,7 +333,7 @@ sudo neotunnel bench germany                                                 # �
 
 وقتی سروری را حذف می‌کنید، به خود آن سرور هم گفته می‌شود تانل‌های این سرور را پاک کند. اگر در دسترس نباشد، تا ۳۰ روز هر بار که جواب بدهد دوباره گفته می‌شود، و پنل دستور پاک‌سازی دستی را هم نشان می‌دهد.
 
-- روی سرور مقصد، `sudo neotunnel master forget <name>` (یا `all`) همین کار را همان لحظه انجام می‌دهد.
+- روی سرور مقصد، `sudo sopr-tun master forget <name>` (یا `all`) همین کار را همان لحظه انجام می‌دهد.
 - سرور اصلی‌ای که ۳۰ روز وصل نشود و تانل‌هایش هم جواب ندهند، خودکار فراموش می‌شود. `master auto-forget <days|off>` این مدت را عوض می‌کند.
 - کارت‌هایی با اسم `nt-` که هیچ تانلی لازمشان ندارد، بعد از یک دقیقه پاک می‌شوند؛ `doctor --fix` همان لحظه.
 - کارت‌هایی مثل `gre0` و `sit0` را خود کرنل می‌سازد و تانل نیستند.
@@ -345,8 +345,8 @@ sudo neotunnel bench germany                                                 # �
 
 ```bash
 go test ./...
-GOOS=linux GOARCH=amd64 go build -o dist/neotunnel-linux-amd64 ./cmd/neotunnel
-sudo test/e2e.sh dist/neotunnel-linux-amd64   # تست کامل روی کرنل واقعی
+GOOS=linux GOARCH=amd64 go build -o dist/sopr-tun-linux-amd64 ./cmd/neotunnel
+sudo test/e2e.sh dist/sopr-tun-linux-amd64   # تست کامل روی کرنل واقعی
 ```
 
 <div dir="rtl">
