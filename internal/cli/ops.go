@@ -69,7 +69,7 @@ func uninstallCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "uninstall",
 		Aliases: []string{"remove-all"},
-		Short:   "Remove NeoTunnel completely: tunnels, service, rules, settings and the program",
+		Short:   "Remove SOPR TUN completely: tunnels, service, rules, settings and the program",
 		Long: "Stops the service, removes every tunnel, IPsec, forward and routing rule,\n" +
 			"the kernel tuning, the configuration and keys, and the neotunnel program.\n" +
 			"With --keep-config the configuration and keys stay for a later reinstall.",
@@ -82,7 +82,7 @@ func uninstallCmd() *cobra.Command {
 				if keep {
 					what = "tunnels, service and the program (settings kept)"
 				}
-				if !confirm(red("Remove NeoTunnel")+": "+what+"?", false) {
+				if !confirm(red("Remove SOPR TUN")+": "+what+"?", false) {
 					info("nothing removed")
 					return nil
 				}
@@ -122,7 +122,7 @@ func updateCmd() *cobra.Command {
 func setupCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:                "setup [--no-panel] [--port N] [--no-boost] [--no-menu]",
-		Short:              "Install or upgrade NeoTunnel from this file, without internet (panel, service, everything)",
+		Short:              "Install or upgrade SOPR TUN from this file, without internet (panel, service, everything)",
 		DisableFlagParsing: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			for _, a := range args {
@@ -213,7 +213,7 @@ func uninstall(keep bool) {
 			success("program removed (%s)", exe)
 		}
 	}
-	success("NeoTunnel is uninstalled")
+	success("SOPR TUN is uninstalled")
 }
 
 func applyCmd() *cobra.Command {
@@ -350,7 +350,7 @@ func printStatus(st *config.State) {
 	if exec.Command("systemctl", "is-active", "--quiet", service.Name).Run() == nil {
 		svc = green("running")
 	}
-	title("NeoTunnel")
+	title("SOPR TUN")
 	fmt.Printf("  node %s  %s  service %s\n", bold(st.Self), dim(st.Address), svc)
 	ts, _ := st.Effective()
 	title("Tunnels")

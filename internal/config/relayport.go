@@ -14,7 +14,7 @@ import (
 
 // NewRelayPorts picks n random TCP ports (20000-59999 for the default
 // instance; a named one's own range) for t's relay or
-// sessions, none of them used on this server for anything else NeoTunnel
+// sessions, none of them used on this server for anything else SOPR TUN
 // knows of, nor reported taken by t's far server, and none in skip.
 func (s *State) NewRelayPorts(t Tunnel, n int, skip ...uint16) []uint16 {
 	taken := s.usedPorts()

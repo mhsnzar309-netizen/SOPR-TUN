@@ -17,8 +17,8 @@ import (
 func instanceCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "instance",
-		Short: "Show this NeoTunnel instance's names (state, unit, interfaces, tables, rules, ports)",
-		Long: "NeoTunnel can run more than once on a server: the default instance and\n" +
+		Short: "Show this SOPR TUN instance's names (state, unit, interfaces, tables, rules, ports)",
+		Long: "SOPR TUN can run more than once on a server: the default instance and\n" +
 			"named ones (--instance NAME, or NEOTUNNEL_INSTANCE=NAME), each with its own\n" +
 			"state, service, interfaces, nftables tables, routing rules and ports, so\n" +
 			"none ever touches another's. Without a subcommand: show this one's names.",

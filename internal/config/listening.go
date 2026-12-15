@@ -9,7 +9,7 @@ import (
 // Listening lists the ports ("udp/2053", "tcp/443") other programs on this
 // server listen on: X-UI's inbounds, a web server, wg-quick... A tunnel
 // must not run on one of them. The kernel's own sockets (the tunnels' WireGuard,
-// VXLAN and FOU ports) and this process's own (NeoTunnel's userspace
+// VXLAN and FOU ports) and this process's own (SOPR TUN's userspace
 // tunnels, relays and panel) are left out. Tests replace it.
 var Listening = listening
 
@@ -77,7 +77,7 @@ func portKeys(proto string, ports []uint16) []string {
 }
 
 // OtherListeners is Listening without the ports of this node's tunnels:
-// what a tunnel of NeoTunnel holds is never another program's, whichever
+// what a tunnel of SOPR TUN holds is never another program's, whichever
 // process looks (the CLI sees the service's sockets as foreign).
 func (s *State) OtherListeners() []string {
 	ts, _ := s.Effective()

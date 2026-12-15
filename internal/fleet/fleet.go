@@ -141,7 +141,7 @@ func MakeSetup(id *identity.Identity, peer string) (Setup, error) {
 	}
 	if token != "" {
 		// A named instance's peers install the same instance, beside any
-		// default NeoTunnel there.
+		// default SOPR TUN there.
 		inst := ""
 		if in := instance.Current(); in.Named() {
 			inst = "--instance " + in.Name + " "

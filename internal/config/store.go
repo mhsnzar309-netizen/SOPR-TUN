@@ -11,7 +11,7 @@ import (
 	"neotunnel/internal/instance"
 )
 
-// Dir is where NeoTunnel keeps its state: the instance's directory
+// Dir is where SOPR TUN keeps its state: the instance's directory
 // (/etc/neotunnel for the default one). Overridable for tests and dev runs.
 var Dir = envOr("NEOTUNNEL_DIR", instance.Current().Dir)
 

@@ -399,8 +399,8 @@ func commands(st *config.State) []CommandGroup {
 			{"بهینه‌سازی شبکه (BBR)", "sudo neotunnel boost", here},
 			{"ارسال دوباره‌ی تنظیمات به همه‌ی سرورها", "sudo neotunnel peer sync", here},
 			{"ارتقای سرورها به نسخه‌ی همین سرور", "sudo neotunnel peer upgrade", here},
-			{"به‌روزرسانی NeoTunnel به آخرین نسخه", "sudo neotunnel update", here},
-			{"حذف کامل NeoTunnel از این سرور", "sudo neotunnel uninstall", here},
+			{"به‌روزرسانی SOPR TUN به آخرین نسخه", "sudo neotunnel update", here},
+			{"حذف کامل SOPR TUN از این سرور", "sudo neotunnel uninstall", here},
 		},
 	}}
 	for _, p := range st.Peers {
@@ -856,7 +856,7 @@ func (l *Live) Check(ctx context.Context, req manage.TunnelRequest, all bool, sp
 		return nil, err
 	}
 	if req.Peer == "" {
-		return nil, fmt.Errorf("a quick check needs NeoTunnel on the far end")
+		return nil, fmt.Errorf("a quick check needs SOPR TUN on the far end")
 	}
 	p, ok := st.Peer(req.Peer)
 	if !ok {
@@ -951,7 +951,7 @@ func publicOf(ts []config.Tunnel, t config.Tunnel, side int) string {
 	return ""
 }
 
-// InstanceView tells which NeoTunnel instance a panel belongs to, and the
+// InstanceView tells which SOPR TUN instance a panel belongs to, and the
 // names it owns on the server.
 type InstanceView struct {
 	Name     string `json:"name"` // "" = the default instance

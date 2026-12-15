@@ -32,7 +32,7 @@ type ExitServer struct {
 	Address string `json:"address"`
 	Arch    string `json:"arch,omitempty"`
 	// State is none, installed or running; "" when it isn't known: the
-	// server isn't reachable (Reachable) or its NeoTunnel is too old to
+	// server isn't reachable (Reachable) or its SOPR TUN is too old to
 	// manage NeoExit (Old).
 	State     string          `json:"state"`
 	Reachable bool            `json:"reachable"`
@@ -92,7 +92,7 @@ func ExitCall(ctx context.Context, server, method, path string, body []byte) (in
 	}
 	r, err := c.NeoExitCall(ctx, agent.NeoExitCall{Method: method, Path: path, Body: body})
 	if errors.Is(err, agent.ErrUnsupported) {
-		return 0, nil, fmt.Errorf("NeoTunnel on %s is too old to manage NeoExit; upgrade it first", server)
+		return 0, nil, fmt.Errorf("SOPR TUN on %s is too old to manage NeoExit; upgrade it first", server)
 	}
 	return r.Status, r.Body, err
 }
@@ -136,7 +136,7 @@ func ExitInstall(ctx context.Context, server, version string) (neoexit.Installed
 		res, err = c.NeoExitInstall(ctx, v)
 	}
 	if errors.Is(err, agent.ErrUnsupported) {
-		err = fmt.Errorf("NeoTunnel on %s is too old to install NeoExit; upgrade it first", server)
+		err = fmt.Errorf("SOPR TUN on %s is too old to install NeoExit; upgrade it first", server)
 	}
 	if err == nil {
 		refreshPeer(server)

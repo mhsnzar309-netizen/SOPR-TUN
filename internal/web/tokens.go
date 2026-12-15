@@ -39,7 +39,7 @@ type TokenView struct {
 // the method); a prefix ends with "*".
 var panelOnly = []string{
 	"/api/settings/*", "/api/backup*", "/api/tokens*", "/api/telegram*", "/api/guard*",
-	"/api/update", "/api/spot*", "/api/safe*", "/api/peers/{name}/setup", "/api/tunnels/{name}/mikrotik",
+	"/api/update", "/api/xui*", "/api/safe*", "/api/peers/{name}/setup", "/api/tunnels/{name}/mikrotik",
 	"/api/system/restart", "/api/logout",
 }
 

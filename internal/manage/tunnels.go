@@ -26,7 +26,7 @@ type Mode struct {
 	UDP   bool          `json:"udp"`   // always runs on a UDP port
 	TCP   bool          `json:"tcp"`   // always runs on a TCP port
 	Crypt bool          `json:"crypt"` // encrypted by itself
-	Peer  bool          `json:"peer"`  // needs NeoTunnel on the far end
+	Peer  bool          `json:"peer"`  // needs SOPR TUN on the far end
 	// Stream modes are connection tunnels (like FRP): each user connection
 	// rides a stream of a few long-lived sessions; forwards are relays.
 	Stream bool `json:"stream,omitempty"`
@@ -82,7 +82,7 @@ type Settings struct {
 	Encrypt   string `json:"encrypt,omitempty"`   // IPsec cipher on the bottom tunnel, or config.EncryptAuto
 	Padding   int    `json:"padding,omitempty"`   // NeoObfs
 	Keepalive int    `json:"keepalive,omitempty"` // WireGuard / NeoObfs
-	PeerKey   string `json:"peer_key,omitempty"`  // WireGuard far end not run by NeoTunnel
+	PeerKey   string `json:"peer_key,omitempty"`  // WireGuard far end not run by SOPR TUN
 	// TunnelID is EoIP's tunnel id (nil = derived from the name); it must
 	// match a MikroTik far end's tunnel-id.
 	TunnelID *uint16 `json:"tunnel_id,omitempty"`
@@ -314,13 +314,13 @@ func PlanTunnel(st *config.State, req TunnelRequest) (string, []config.Tunnel, e
 			} else if req.WireGuard {
 				what = "a WireGuard layer"
 			}
-			return "", nil, fmt.Errorf("%s needs NeoTunnel on the far end; choose a managed server", what)
+			return "", nil, fmt.Errorf("%s needs SOPR TUN on the far end; choose a managed server", what)
 		case req.Encrypt != "":
-			return "", nil, fmt.Errorf("IPsec keys come from NeoTunnel on both ends; for a router use WireGuard instead")
+			return "", nil, fmt.Errorf("IPsec keys come from SOPR TUN on both ends; for a router use WireGuard instead")
 		case req.ForwardMode == config.ForwardTransparent:
-			return "", nil, fmt.Errorf("transparent forwarding needs NeoTunnel on the far end to route replies back")
+			return "", nil, fmt.Errorf("transparent forwarding needs SOPR TUN on the far end to route replies back")
 		case req.ForwardMode == config.ForwardRelay:
-			return "", nil, fmt.Errorf("relay mode needs NeoTunnel on the far end to accept the connections")
+			return "", nil, fmt.Errorf("relay mode needs SOPR TUN on the far end to accept the connections")
 		}
 	}
 	if req.Obfs && mode.TCP {
@@ -337,10 +337,10 @@ func PlanTunnel(st *config.State, req TunnelRequest) (string, []config.Tunnel, e
 	}
 	if mode.Stream {
 		if req.Peer == "" {
-			return "", nil, fmt.Errorf("%s needs NeoTunnel on the far end; choose a managed server", mode.Title)
+			return "", nil, fmt.Errorf("%s needs SOPR TUN on the far end; choose a managed server", mode.Title)
 		}
 		if p, ok := st.Peer(req.Peer); ok && p.Paired() && !p.StreamTunnels {
-			return "", nil, fmt.Errorf("%s runs an older NeoTunnel without connection tunnels; update it first", req.Peer)
+			return "", nil, fmt.Errorf("%s runs an older SOPR TUN without connection tunnels; update it first", req.Peer)
 		}
 		if p, ok := st.Peer(req.Peer); ok && p.Paired() && mode.Name == "quicmux" && !p.QuicTunnels {
 			return "", nil, fmt.Errorf("%s does not support QUIC tunnels yet; update the SOPR TUN agent on that server first", req.Peer)
@@ -495,7 +495,7 @@ func UpdateTunnel(name string, set Settings, port uint16) (Change, error) {
 		set.Encrypt = ""
 	}
 	if set.Encrypt != "" && bottom.Sides[1].Node == "" && !dropLayer {
-		return Change{}, fmt.Errorf("IPsec needs NeoTunnel on the far end")
+		return Change{}, fmt.Errorf("IPsec needs SOPR TUN on the far end")
 	}
 	noDF, ignoreDF, err := pmtuFlags(bottom.Kind, set.NoDF, set.IgnoreDF)
 	if err != nil {
@@ -714,10 +714,10 @@ func NewTunnel(st *config.State, name string, o TunnelOpts) (config.Tunnel, erro
 			return t, fmt.Errorf("remote must be an IP: %w", err)
 		}
 		if ki.NeedsPeer {
-			return t, fmt.Errorf("%s needs NeoTunnel on the far end", kind)
+			return t, fmt.Errorf("%s needs SOPR TUN on the far end", kind)
 		}
 		if t.Encrypt != "" || t.AutoEncrypt {
-			return t, fmt.Errorf("IPsec needs NeoTunnel on the far end")
+			return t, fmt.Errorf("IPsec needs SOPR TUN on the far end")
 		}
 		t.Sides = [2]config.Side{self, {Endpoint: o.Remote}}
 	default:
@@ -745,10 +745,10 @@ func NewTunnel(st *config.State, name string, o TunnelOpts) (config.Tunnel, erro
 			t.SNI = o.SNI
 		}
 		if o.Remote != "" {
-			return t, fmt.Errorf("%s needs NeoTunnel on the far end", kind)
+			return t, fmt.Errorf("%s needs SOPR TUN on the far end", kind)
 		}
 		if p, ok := st.Peer(o.Peer); ok && p.Paired() && !p.StreamTunnels {
-			return t, fmt.Errorf("%s runs an older NeoTunnel without connection tunnels; update it first", o.Peer)
+			return t, fmt.Errorf("%s runs an older SOPR TUN without connection tunnels; update it first", o.Peer)
 		}
 		if p, ok := st.Peer(o.Peer); ok && p.Paired() && kind == config.KindStreamQUIC && !p.QuicTunnels {
 			return t, fmt.Errorf("%s does not support QUIC tunnels yet; update the SOPR TUN agent on that server first", o.Peer)
@@ -1105,7 +1105,7 @@ func lanesOf(n int) int {
 }
 
 // checkLanes allows several lanes only where they work: kernel GRE kinds
-// (each lane is a GRE key) to a far end that runs NeoTunnel.
+// (each lane is a GRE key) to a far end that runs SOPR TUN.
 func checkLanes(t config.Tunnel) error {
 	if t.LaneCount() < 2 {
 		return nil
@@ -1114,7 +1114,7 @@ func checkLanes(t config.Tunnel) error {
 		return fmt.Errorf("%s cannot run on several lanes; GRE and GRETAP can", t.Kind)
 	}
 	if t.Sides[0].Node == "" || t.Sides[1].Node == "" {
-		return fmt.Errorf("lanes need NeoTunnel on the far end (toward a MikroTik, bond several EoIP tunnels there)")
+		return fmt.Errorf("lanes need SOPR TUN on the far end (toward a MikroTik, bond several EoIP tunnels there)")
 	}
 	return nil
 }

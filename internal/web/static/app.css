@@ -1,4 +1,4 @@
-/* NeoTunnel panel — RTL, dark first. A charcoal frame of bento cards; the
+/* SOPR TUN panel — RTL, dark first. A charcoal frame of bento cards; the
    one loud colour is the orange of traffic that is moving right now. Wide
    display type (Unbounded) carries names and figures; Vazirmatn carries
    every sentence. */
@@ -1250,3 +1250,21 @@ button.nx-row { cursor: pointer; }
 .sopr button:hover,.sopr button[aria-expanded=true]{background:#165cba}
 .s-alerts{width:100%;border-top:1px solid #ffffff40;padding-top:12px;overflow-wrap:anywhere}
 @media(max-width:680px){.sopr{padding:16px;gap:12px}.sopr>div:first-child{width:100%}.sopr button{font-size:12px;flex:auto;padding:9px}}
+
+/* ---------- Xray panel integration ---------- */
+.xui-layout { display: grid; gap: 14px; }
+.xui-hero > .in { display: flex; align-items: flex-start; gap: 16px; }
+.xui-mark { width: 54px; height: 54px; flex: none; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent); border-radius: 16px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.xui-copy { min-width: 0; display: grid; gap: 12px; }
+.xui-copy h2 { margin: 0; font-size: 18px; }
+.xui-copy p { margin: 0; color: var(--ink-2); line-height: 1.8; }
+.xui-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.xui-facts { display: flex; flex-wrap: wrap; gap: 8px; }
+.xui-facts span { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; color: var(--ink-3); font-size: 12px; }
+.xui-facts b { color: var(--ink); font-weight: 600; }
+.xui-actions { flex-wrap: wrap; }
+.xui-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.xui-compare > div { display: grid; gap: 4px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card-2); padding: 12px 14px; }
+.xui-compare span { color: var(--ink-2); font-size: 12.5px; line-height: 1.7; }
+.xui-creds .kv { margin-bottom: 12px; }
+@media(max-width:680px){.xui-hero>.in{display:block}.xui-mark{margin-bottom:14px}.xui-compare{grid-template-columns:1fr}.xui-actions .btn{flex:1 1 auto}}

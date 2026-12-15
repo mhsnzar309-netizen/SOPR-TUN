@@ -53,7 +53,7 @@ func printExits(xs []manage.ExitServer) {
 		case !x.Reachable:
 			state = yellow("not reachable")
 		case x.Old:
-			state = yellow("NeoTunnel there is too old (upgrade it)")
+			state = yellow("SOPR TUN there is too old (upgrade it)")
 		case x.State == neoexit.StateRunning && x.Status != nil:
 			bad := 0
 			for _, s := range x.Status.Services {

@@ -1,4 +1,4 @@
-// Package telegram is NeoTunnel's Telegram bot: alerts when tunnels go bad,
+// Package telegram is SOPR TUN's Telegram bot: alerts when tunnels go bad,
 // come back, restart or move to a backup; reports on a schedule; and
 // answers about traffic. Admins (linked with a one-time code from the
 // panel) see and get everything; anyone else who starts the bot, when the
@@ -238,7 +238,7 @@ func (b *bot) handle(ctx context.Context, m *message) {
 			return nil
 		})
 		admin = true
-		reply(fmt.Sprintf("✅ شما مدیر ربات NeoTunnel روی <b>%s</b> شدید.\nهشدارها و گزارش‌ها برای شما فرستاده می‌شود. از دکمه‌های پایین استفاده کنید یا شماره‌ی یک پورت را بفرستید.", esc(nodeName(st))))
+		reply(fmt.Sprintf("✅ شما مدیر ربات SOPR TUN روی <b>%s</b> شدید.\nهشدارها و گزارش‌ها برای شما فرستاده می‌شود. از دکمه‌های پایین استفاده کنید یا شماره‌ی یک پورت را بفرستید.", esc(nodeName(st))))
 	case cmd == "/id" || text == btnID:
 		reply(fmt.Sprintf("شناسه‌ی عددی شما: <code>%d</code>", m.From.ID))
 	case admin && (cmd == "/status" || text == btnStatus):
@@ -259,7 +259,7 @@ func (b *bot) handle(ctx context.Context, m *message) {
 		}
 		reply(b.portText(st, n))
 	case admin:
-		reply(fmt.Sprintf("🖥 NeoTunnel روی <b>%s</b>\nاز دکمه‌های پایین استفاده کنید، یا شماره‌ی یک پورت را بفرستید تا مصرفش را ببینید.", esc(nodeName(st))))
+		reply(fmt.Sprintf("🖥 SOPR TUN روی <b>%s</b>\nاز دکمه‌های پایین استفاده کنید، یا شماره‌ی یک پورت را بفرستید تا مصرفش را ببینید.", esc(nodeName(st))))
 	case tg.Users:
 		reply("👋 سلام! شماره‌ی پورت خود را بفرستید (مثلاً <code>443</code>) تا ترافیک مصرفی آن را ببینید.")
 	default:
@@ -466,7 +466,7 @@ func Test(ctx context.Context) error {
 		return err
 	}
 	for _, a := range tg.Admins {
-		if err := c.send(ctx, a, "✅ پیام آزمایشی NeoTunnel از <b>"+esc(nodeName(st))+"</b>. ربات درست کار می‌کند.", adminKeys); err != nil {
+		if err := c.send(ctx, a, "✅ پیام آزمایشی SOPR TUN از <b>"+esc(nodeName(st))+"</b>. ربات درست کار می‌کند.", adminKeys); err != nil {
 			return err
 		}
 	}

@@ -44,7 +44,7 @@ sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-boost
 
 ## به‌روزرسانی
 
-این شاخه هنوز در بخش GitHub Releases binary ندارد. build سفارشی با شناسهٔ `v0.9.2-sopr` منتشر نشده و به‌روزرسانی خودکار نسخه‌های رسمی NeoTunnel را دنبال نمی‌کند. تا وقتی نسخهٔ SOPR TUN در Releases منتشر نشده، باینری بعدی را از همین مخزن بسازید و با `install.sh --binary` نصب کنید؛ `neotunnel update` را برای جابه‌جایی نسخه‌ها به کار نبرید.
+این شاخه هنوز در بخش GitHub Releases فایل اجرایی ندارد. build سفارشی با شناسهٔ `v0.9.2-sopr` منتشر نشده و به‌روزرسانی خودکار برای این build فعال نیست. تا وقتی نسخهٔ SOPR TUN در Releases منتشر نشده، باینری بعدی را از همین مخزن بسازید و با `install.sh --binary` نصب کنید؛ دستور `neotunnel update` را برای جابه‌جایی نسخه‌ها به کار نبرید.
 
 ## آزمایش
 
@@ -52,4 +52,4 @@ sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-boost
 
 ## منشأ و مجوز
 
-این فورک از [NeoTunnel](https://github.com/neoauroraproject/neotunnel) نسخهٔ `v0.9.1` ساخته شده و علاوه بر تغییرات پنل، لایهٔ QUIC + mux را به موتور اضافه می‌کند. مجوز MIT و اعلان‌های حق نشر سورس اصلی حفظ شده‌اند.
+SOPR TUN یک نسخهٔ سفارشی با رابط فارسی و آبی، گزارش سلامت شبکه و لایهٔ QUIC + mux است. مجوز و اعلان‌های حق‌نشر لازم در فایل [LICENSE](LICENSE) نگه‌داری شده‌اند.

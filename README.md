@@ -8,18 +8,18 @@
 
 A Persian blue themed control panel for Linux server tunnels.
 
-[راهنمای SOPR TUN](SOPR-TUN.md) · [بررسی فنی فارسی](docs/SOPR-TUN-review-fa.md) · [پروژهٔ اصلی NeoTunnel](https://github.com/neoauroraproject/neotunnel) · [MIT](LICENSE)
+[راهنمای SOPR TUN](SOPR-TUN.md) · [بررسی فنی فارسی](docs/SOPR-TUN-review-fa.md) · [MIT](LICENSE)
 
 <img src="docs/screenshots/sopr-tun-panel.png" alt="داشبورد SOPR TUN" width="900">
 
 </div>
 
-> SOPR TUN adds a blue Persian dashboard, network-health summaries, JSON health export, and a QUIC + mux connection tunnel for forwarding TCP over UDP. The code is based on NeoTunnel v0.9.1 and is not an official NeoTunnel release.
+> SOPR TUN provides a blue Persian dashboard, network-health summaries, JSON health export, and a QUIC + mux connection tunnel for forwarding TCP over UDP.
 
 
 ## SOPR TUN edition
 
-SOPR TUN adds the blue identity to the Persian panel, network-health summaries, a list of tunnels that need attention, a downloadable JSON health report, and a QUIC + mux mode. QUIC carries forwarded TCP connections over UDP; each connection gets its own QUIC stream, with TLS 1.3 encryption and secret-based peer authentication. It is a userspace connection tunnel, not an IP interface, and both servers need a SOPR TUN version with QUIC support. See [the Persian SOPR TUN guide](SOPR-TUN.md) for build and installation notes. The original project and its MIT license are preserved.
+SOPR TUN provides a blue Persian panel, network-health summaries, a list of tunnels that need attention, a downloadable JSON health report, and a QUIC + mux mode. QUIC carries forwarded TCP connections over UDP; each connection gets its own QUIC stream, with TLS 1.3 encryption and secret-based peer authentication. It is a userspace connection tunnel, not an IP interface, and both servers need a SOPR TUN version with QUIC support. See [the Persian SOPR TUN guide](SOPR-TUN.md) for build and installation notes. Required copyright and license notices remain in [LICENSE](LICENSE).
 
 <div dir="rtl">
 
@@ -90,6 +90,29 @@ sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-panel --no-
 برای به‌روزرسانی این build سفارشی، باینری تازه را از همین شاخه بسازید و دوباره با `--binary` نصب کنید. پیش از انتشار رسمی، دستور `neotunnel update` را برای جابه‌جایی نسخه‌ها به کار نبرید. گواهی پنل self-signed است؛ بار اول هشدار مرورگر را تأیید کنید.
 
 </details>
+
+## پنل Xray کنار SOPR TUN
+
+پنل 3X-UI نسخهٔ `v2.8.1` به‌صورت سرویس مستقل روی همان سرور نصب می‌شود؛ داده‌ها، پورت‌ها و تنظیماتش از تانل‌ها جدا هستند. نصب را همراه SOPR TUN انجام دهید:
+
+```bash
+sudo bash install.sh --with-xui
+```
+
+یا بعداً از پنل وب/خط فرمان اجرا کنید:
+
+```bash
+sudo neotunnel xui install
+sudo neotunnel xui status
+sudo neotunnel xui credentials
+sudo neotunnel xui restart
+sudo neotunnel xui uninstall       # پایگاه داده را نگه می‌دارد
+sudo neotunnel xui uninstall --purge
+```
+
+این تگ منسوخ شده و فایل رسمی نصب ندارد؛ نصب‌کننده سورس همان نسخه را با commit ثابت می‌سازد. ساخت به Go 1.25.1 نیاز دارد و فعلاً روی Ubuntu/Debian با معماری amd64 و arm64 فعال است. نصب پنل، ابزارهای build را موقت می‌گیرد و چند دقیقه طول می‌کشد. حساب ورود تازه فقط یک بار نمایش داده می‌شود؛ دستور `xui credentials` رمز را عوض می‌کند و دوباره نشان می‌دهد.
+
+نسخهٔ `v2.8.1` در upstream به‌عنوان deprecated علامت خورده و راهنمای همان پروژه استفاده در محیط production را توصیه نمی‌کند. اعلان‌های مجوز اجزای اختیاری در [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) هستند.
 
 ### نصب آفلاین
 
@@ -207,7 +230,7 @@ sudo bash install.sh --binary "$PWD/dist/neotunnel-linux-amd64" --no-panel --no-
 | حالت | سرویس مقصد چه می‌بیند | TCP / UDP |
 |---|---|---|
 | `nat` (پیش‌فرض) | آدرس داخلی تانل | هر دو |
-| `transparent` | IP واقعی کاربر، بدون هیچ تنظیمی در برنامه (مقصد باید NeoTunnel داشته باشد) | هر دو |
+| `transparent` | IP واقعی کاربر، بدون هیچ تنظیمی در برنامه (مقصد باید SOPR TUN داشته باشد) | هر دو |
 | `proxy` | هدر PROXY protocol v1/v2 برای nginx، HAProxy، Xray | TCP؛ UDP با v2 |
 
 با گزینه‌ی **«IP پابلیک سرور مقصد»** (`--public`)، ترافیک باز هم داخل تانل می‌رود ولی سرور مقصد آن را روی IP پابلیک خودش تحویل می‌گیرد، نه روی آدرس داخلی تانل. این برای سرویسی است که فقط روی IP پابلیک گوش می‌دهد، یا فایروالی روی آن سرور که رنج داخلی را می‌بندد. بسته‌های آدرس داخلی تانل هم هیچ‌وقت از کارت شبکه‌ی اصلی بیرون نمی‌روند، حتی وقتی تانل قطع است.
@@ -332,8 +355,8 @@ sudo test/e2e.sh dist/neotunnel-linux-amd64   # تست کامل روی کرنل 
 
 <h2 align="center" id="حمایت-مالی">💛 حمایت مالی</h2>
 
-<p align="center" dir="rtl">اگر NeoTunnel برایتان مفید بوده و می‌خواهید از ادامه‌ی توسعه‌اش حمایت کنید، از این راه کمک کنید.</p>
-<p align="center" dir="ltr"><sub>If you find NeoTunnel helpful and want to support its development, you can donate here.</sub></p>
+<p align="center" dir="rtl">اگر SOPR TUN برایتان مفید بوده، با ستاره‌دادن به همین مخزن از توسعه‌اش حمایت کنید.</p>
+<p align="center" dir="ltr"><sub>If SOPR TUN is useful to you, support its development by starring this repository.</sub></p>
 
 <div align="center">
 <table>
@@ -377,43 +400,3 @@ sudo test/e2e.sh dist/neotunnel-linux-amd64   # تست کامل روی کرنل 
 [MIT](LICENSE)
 
 </div>
-
-
-<!-- neo:footer:start · generated by neoproject/brand/readme, edit config.json instead -->
-<br>
-<div align="center">
-
-<a href="https://neoproject.dev"><img src=".github/neoproject/neoproject.png" width="72" alt="NeoProject"></a>
-
-<h3><a href="https://neoproject.dev">neoproject.dev</a></h3>
-
-<p><b>NeoTunnel</b> is part of <b>NeoProject</b>: tools, panels and apps built for people who run their own servers and services.</p>
-<p dir="rtl"><sub>NeoTunnel یکی از محصولات NeoProject است؛ مجموعه‌ای از ابزارها، پنل‌ها و اپ‌های کاربردی.</sub></p>
-
-<table>
-<tr><th>Channels</th><th>Support</th><th>Donate</th></tr>
-<tr>
-<td valign="top">
-<a href="https://t.me/neoaurora"><b>@neoaurora</b></a><br><sub>News and releases</sub><br><br>
-<a href="https://t.me/hmpanel"><b>@hmpanel</b></a><br><sub>HMPanel community</sub><br><br>
-<a href="https://t.me/neotunnels"><b>@neotunnels</b></a><br><sub>NeoTunnel community</sub>
-</td>
-<td valign="top">
-<a href="https://t.me/hmraysupport"><b>@hmraysupport</b></a><br><sub>Sales and licenses</sub><br><br>
-<a href="https://t.me/neolicensebot"><b>@neolicensebot</b></a><br><sub>Trial, renewal, Stars</sub>
-</td>
-<td valign="top" align="center">
-<a href="https://neoproject.dev/donate"><img src="https://img.shields.io/badge/Donate-neoproject.dev%2Fdonate-E85002?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Donate"></a><br><sub>USDT · TON · TRON · Telegram Stars</sub>
-</td>
-</tr>
-</table>
-
-<p><sub><b>More from NeoProject</b></sub><br>
-<a href="https://github.com/neoauroraproject/hmpanel">HMPanel</a> · <a href="https://github.com/neoauroraproject/Neo-Uptime">NeoUptime</a> · <a href="https://github.com/neoauroraproject/neoexit">NeoExit</a> · <a href="https://github.com/neoauroraproject/neopaste">NeoPaste</a> · <a href="https://github.com/neoauroraproject/NeoTemplate">NeoTemplate</a> · <a href="https://github.com/neoauroraproject/NeoConfig">NeoConfig</a> · <a href="https://github.com/neoauroraproject/neocheck">NeoCheck</a> · <a href="https://github.com/neoauroraproject/3xfactor">3xFactor</a> · <a href="https://neoproject.dev/projects"><b>All projects</b></a></p>
-
-<p>⭐ If NeoTunnel is useful to you, give it a star.</p>
-
-<sub>© 2026 NeoProject · <a href="https://github.com/neoauroraproject">GitHub</a> · <a href="https://neoproject.dev">neoproject.dev</a></sub>
-
-</div>
-<!-- neo:footer:end -->

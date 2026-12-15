@@ -43,7 +43,7 @@ func readUpload(r *http.Request) ([]byte, error) {
 		return nil, err
 	}
 	if len(data) > maxUpload {
-		return nil, errors.New("the file is too large for a NeoTunnel backup")
+		return nil, errors.New("the file is too large for a SOPR TUN backup")
 	}
 	return data, nil
 }
@@ -63,9 +63,9 @@ func (s *Server) routes(m *http.ServeMux) {
 	s.updateRoutes(m)
 	s.guardRoutes(m)
 	s.telegramRoutes(m)
-	s.adRoutes(m)
 	s.eventRoutes(m)
 	s.neoexitRoutes(m)
+	s.xuiRoutes(m)
 	m.HandleFunc("GET /api/overview", s.authed(func(w http.ResponseWriter, r *http.Request) {
 		ov, err := b.Overview()
 		reply(w, ov, err)

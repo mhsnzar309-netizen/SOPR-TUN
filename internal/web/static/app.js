@@ -247,6 +247,7 @@
   const S = {
     authed: true, ov: null, rates: {}, live: true, traffic: {}, system: null,
     route: location.hash.slice(2) || "dashboard",
+    xui: { status: null, loading: false, busy: "", credentials: null, error: "" },
     nx: { list: null, sel: null, tab: "overview", st: {}, err: {}, busy: {}, login: {}, form: null, svc: "", mx: { text: "", smart: false, cats: {}, out: null, err: "" } },
     theme: store("nt-theme") || "dark",
     modal: null, wiz: null, form: {}, drawer: null,
@@ -499,7 +500,7 @@
   // ---------- views ----------
   const NAV = [
     ["dashboard", "داشبورد", I.home], ["tunnels", "تانل‌ها", I.tunnel], ["servers", "سرورها", I.server],
-    ["ports", "پورت‌ها", I.ports], ["stats", "آمار", I.chart], ["speed", "تست سرعت", I.gauge], ["neoexit", "NeoExit", I.globe], ["settings", "تنظیمات", I.gear],
+    ["ports", "پورت‌ها", I.ports], ["stats", "آمار", I.chart], ["speed", "تست سرعت", I.gauge], ["neoexit", "NeoExit", I.globe], ["xui", "پنل Xray", I.cpu], ["settings", "تنظیمات", I.gear],
   ];
 
   function draw() {
@@ -526,49 +527,12 @@
     </div></div>`;
   }
 
-  // ---------- sponsored ----------
-  // One message from the NeoAurora ads service, through this server (see
-  // web/ads.go): a card on the dashboard, a slim line on the other pages
-  // that can be closed for a few hours.
-  const AD_HIDE_H = 6;
-  function ad(placement) {
-    const a = S.ads || (S.ads = {});
-    const c = a[placement];
-    if (!c || (!c.busy && Date.now() - c.at > 15 * 60e3)) {
-      a[placement] = Object.assign({}, c, { busy: true, at: Date.now() });
-      api("GET", "spot?p=" + placement)
-        .then((r) => { a[placement] = { ad: r.ad || null, at: Date.now() }; if (!S.edit && !(S.modal && !S.modal.passive)) draw(); })
-        .catch(() => { a[placement] = Object.assign({}, a[placement], { busy: false }); });
-    }
-    return a[placement] && a[placement].ad;
-  }
-  const adHidden = () => +(store("nt-ad-hide") || 0) > Date.now();
-  const adLink = (a, placement, cls, body) => a.link
-    ? html`<a class="${cls}" href="${a.link}" target="_blank" rel="noopener sponsored" data-hl="${a.id}" data-place="${placement}">${body}</a>` : "";
-
-  function adCard(a, closable) {
-    const art = `<svg viewBox="0 0 80 80">${[1, 2, 3].map((i) => `<circle class="ring r${i}" cx="40" cy="40" r="${8 + i * 9}"/>`).join("")}<circle cx="40" cy="40" r="7" fill="url(#hl-orb)"/><defs><radialGradient id="hl-orb"><stop offset="0" stop-color="var(--accent-2)"/><stop offset="1" stop-color="var(--accent)"/></radialGradient></defs></svg>`;
-    return html`<div class="hl-glow" aria-hidden="true"></div>
-      <div class="hl-art" aria-hidden="true">${raw(art)}</div>
-      <div class="hl-text"><div class="hl-top"><span class="hl-tag">تبلیغ</span>${a.badge ? html`<span class="hl-badge">${a.badge}</span>` : ""}<h2 class="hl-title" dir="auto">${a.title}</h2></div>
-        ${a.body ? html`<p class="hl-body" dir="auto">${a.body}</p>` : ""}</div>
-      ${adLink(a, closable ? "sidebar" : "home", "hl-cta", html`<span>${a.button || "مشاهده"}</span>${I.arrow(16)}`)}
-      ${closable ? html`<button class="hl-x" data-act="spot-hide" aria-label="بستن تبلیغ" title="بستن تا ${AD_HIDE_H} ساعت">${I.x(14)}</button>` : ""}`;
-  }
-
-  function adStrip() {
-    if (S.route === "dashboard" || adHidden()) return "";
-    const a = ad("sidebar");
-    if (!a) return "";
-    return html`<section class="card b-hl hl-page" aria-label="تبلیغ" data-key="hl-page">${adCard(a, true)}</section>`;
-  }
-
   // The frame: brand, the pages as one row of tabs, and the few global
   // controls (connection state, theme, a new tunnel, sign out).
   function viewShell() {
     const ov = S.ov;
     const counts = { tunnels: visible().length, servers: ov.peers.length, ports: ov.forwards.length };
-    const page = { dashboard: viewDashboard, tunnels: viewTunnels, servers: viewServers, ports: viewPorts, stats: viewStats, speed: viewSpeed, neoexit: viewNeoExit, commands: viewCommands, settings: viewSettings }[S.route] || viewDashboard;
+    const page = { dashboard: viewDashboard, tunnels: viewTunnels, servers: viewServers, ports: viewPorts, stats: viewStats, speed: viewSpeed, neoexit: viewNeoExit, xui: viewXUI, commands: viewCommands, settings: viewSettings }[S.route] || viewDashboard;
     const [title, sub, tools] = pageHead();
     const liveCls = !S.live ? "off" : S.paused ? "paused" : "";
     return html`<div class="frame">
@@ -590,7 +554,6 @@
           <div class="tools">${tools}</div></div>`}
         ${behindNote()}
         ${safeBanner()}
-        ${adStrip()}
         ${ov.errors && ov.errors.length ? html`<div class="note bad" style="margin-bottom:14px"><b>${I.alert(16)} مشکل در اعمال تنظیمات</b>${ov.errors.map((e) => { const t = errText(e); return t !== e ? html`<div>${t}<div class="mono faint small">${e}</div></div>` : html`<div class="mono">${e}</div>`; })}</div>` : ""}
         ${page()}
       </main>
@@ -750,6 +713,7 @@
       case "stats": return ["آمار", "ترافیک، پینگ، پردازنده و حافظه در بازه‌های مختلف. هر نقطه میانگین همان بازه است و خط نازک بالای آن، اوج آن.", ""];
       case "speed": return ["تست سرعت", "پینگ، جیتر، افت بسته و پهنای باند واقعی بین دو سرور", ""];
       case "neoexit": return ["NeoExit", "خروجی رایگان برای سرویس‌های هوش مصنوعی، روی این سرور و سرورهای مقصد", html`<button class="btn" data-act="nx-reload">${I.sync(16)} تازه کردن</button>`];
+      case "xui": return ["پنل Xray", "مدیریت سرویس‌های Xray کنار تانل‌های SOPR TUN", html`<button class="btn" data-act="xui-refresh">${I.sync(16)} تازه کردن</button>`];
       case "commands": return ["دستورها", "معادل خط فرمان کارهای پنل، با نام‌ها و آدرس‌های همین سرور", ""];
       case "settings": return ["تنظیمات", "سرور، دسترسی پنل، پیش‌فرض تانل‌ها، شبکه و نگهداری", ""];
     }
@@ -788,11 +752,10 @@
     a.download="sopr-health.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   });
   function viewDashboard() {
-    const ov = S.ov, sp = ad("home");
+    const ov = S.ov;
     return html`${signalPanel()}<div class="bento">
       <section class="card b-flow" aria-label="جریان ترافیک">${flowCard()}</section>
       <section class="card b-node" aria-label="این سرور">${nodeCard()}</section>
-      ${sp ? html`<section class="card b-hl" aria-label="تبلیغ" data-key="hl-${sp.id}">${adCard(sp)}</section>` : ""}
       <section class="card b-det" aria-label="جزئیات">${detailsCard()}</section>
       <section class="card b-nic" aria-label="کارت شبکه">${nicCard()}</section>
       <section class="card b-ping" aria-label="پینگ">${pingCard()}</section>
@@ -1994,6 +1957,60 @@
       ${x ? nxBody(x) : ""}`;
   }
 
+  // ---------- local Xray panel ----------
+  async function loadXUI(force = false) {
+    const X = S.xui;
+    if (X.loading || (!force && X.status)) return;
+    X.loading = true;
+    try { X.status = await api("GET", "xui"); X.error = ""; }
+    catch (e) { X.error = e.message; }
+    finally { X.loading = false; draw(); }
+  }
+  function xuiURL() {
+    const s = S.xui.status;
+    if (!s || !s.port || !s.base_path) return "";
+    const host = location.hostname.includes(":") ? `[${location.hostname}]` : location.hostname;
+    return `${s.secure ? "https" : "http"}://${host}:${s.port}${s.base_path}`;
+  }
+  function xuiCredentialCard() {
+    const c = S.xui.credentials;
+    if (!c) return "";
+    const address = xuiURL() || c.url;
+    return html`<section class="panel xui-creds"><header><h2>اطلاعات ورود</h2><span class="aside">فقط در همین نشست نمایش داده می‌شود</span></header><div class="in">
+      <div class="note warn">SOPR TUN متن آشکار رمز را ذخیره نمی‌کند؛ پنل فقط نسخهٔ هش‌شده را نگه می‌دارد. بعد از بستن صفحه، رمز دوباره نشان داده نمی‌شود. آن را همین حالا در جای امن ذخیره کنید.</div>
+      <dl class="kv"><dt>آدرس</dt><dd class="ltr sens">${address}</dd><dt>نام کاربری</dt><dd class="ltr sens">${c.username}</dd><dt>رمز</dt><dd class="ltr sens">${c.password}</dd></dl>
+      <div class="row"><button class="btn sm" data-act="copy" data-text="${c.username}">${I.copy(14)} کپی نام کاربری</button><button class="btn sm" data-act="copy" data-text="${c.password}">${I.copy(14)} کپی رمز</button><button class="btn sm" data-act="copy" data-text="${address}">${I.copy(14)} کپی آدرس</button></div>
+    </div></section>`;
+  }
+  function viewXUI() {
+    const X = S.xui, s = X.status;
+    if (!s && !X.error) { loadXUI(); return html`<div class="panel"><div class="empty"><i class="spin"></i><b>در حال بررسی سرویس Xray…</b></div></div>`; }
+    if (!s) return html`<div class="note bad">${X.error}<button class="btn sm" data-act="xui-refresh" style="margin-inline-start:8px">تلاش دوباره</button></div>`;
+    if (X.busy) return html`<div class="panel"><div class="empty"><i class="spin"></i><b>${X.busy}</b>ساخت نسخهٔ 2.8.1 از سورس و راه‌اندازی سرویس ممکن است چند دقیقه طول بکشد.</div></div>`;
+    const open = xuiURL(), running = s.running;
+    if (!s.installed) return html`<section class="panel xui-hero"><div class="in">
+      <div class="xui-mark">${I.cpu(34)}</div><div class="xui-copy"><h2>پنل Xray در SOPR TUN</h2><p>از یک نصب‌کننده، سرویس تانل‌ها و پنل Xray را کنار هم مدیریت کنید. پنل Xray با پورت تصادفی و مسیر ورود خصوصی نصب می‌شود؛ داده‌هایش در سرویس مستقل خودش می‌ماند.</p>
+      <div class="xui-facts"><span>نسخهٔ ثابت <b class="ltr">2.8.1</b></span><span>معماری <b class="ltr">amd64 / arm64</b></span><span>نیاز نصب <b>Ubuntu / Debian</b></span></div>
+      <div class="note warn">نسخهٔ 2.8.1 منسوخ شده و سازندهٔ آن استفاده در محیط production را توصیه نمی‌کند. فایل آمادهٔ این نسخه در دسترس نیست؛ نصب‌کننده سورس نسخهٔ ثابت را می‌گیرد، checksum ابزارهای build را می‌سنجد و پنل را روی همین سرور می‌سازد.</div>
+      <button class="btn primary" data-act="xui-install">${I.download(16)} نصب پنل Xray 2.8.1</button></div>
+    </div></section>`;
+    return html`<div class="xui-layout">
+      <section class="panel xui-hero"><div class="in">
+        <div class="xui-mark">${I.cpu(34)}</div><div class="xui-copy"><div class="xui-title"><h2>پنل Xray</h2><span class="state"><i class="dot ${running ? "ok" : "off"}"></i>${running ? "روشن" : "خاموش"}</span></div>
+        <p>نسخهٔ <span class="ltr">${s.version || "2.8.1"}</span> به‌صورت سرویس جداگانه اجرا می‌شود. تانل‌ها و تنظیمات SOPR TUN مستقل می‌مانند.</p>
+        <div class="xui-facts"><span>پورت <b class="ltr">${s.port || "—"}</b></span><span>مسیر خصوصی <b class="ltr">${s.base_path || "—"}</b></span><span>شروع خودکار <b>systemd</b></span></div>
+        <div class="row xui-actions">${open ? html`<a class="btn primary" href="${open}" target="_blank" rel="noopener">${I.out(15)} باز کردن پنل</a>` : ""}
+          ${running ? html`<button class="btn" data-act="xui-control" data-operation="restart">${I.sync(15)} راه‌اندازی دوباره</button><button class="btn danger" data-act="xui-control" data-operation="stop">${I.power(15)} توقف</button>` : html`<button class="btn primary" data-act="xui-control" data-operation="start">${I.play(15)} روشن کردن</button>`}
+          <button class="btn" data-act="xui-credentials">تغییر و نمایش رمز</button><button class="btn danger ghost" data-act="xui-uninstall">${I.trash(15)} حذف پنل</button></div>
+        </div>
+      </div></section>
+      <section class="panel"><header><h2>مدیریت سرویس‌ها در یک جا</h2></header><div class="in"><div class="xui-compare"><div><b>SOPR TUN</b><span>تانل‌های کرنل و QUIC، فوروارد، سلامت مسیر و مدیریت سرورها</span></div><div><b>Xray</b><span>ساخت inboundها و کاربران از پنل Xray مستقل</span></div></div>
+        ${s.secure ? html`<div class="note ok">اتصال پنل با TLS انجام می‌شود.</div>` : html`<div class="note warn">این پنل با HTTP کار می‌کند و نام کاربری، رمز و ترافیک پنل رمز نمی‌شوند. پورت <span class="ltr">${s.port}</span> را عمومی باز نکنید؛ فقط پشت VPN، تونل SSH یا reverse proxy دارای TLS به آن دسترسی دهید.</div>`}
+        <div class="note">برای دسترسی از اینترنت، پورت <span class="ltr">${s.port}</span> باید در فایروال سرور و پنل میزبان باز باشد. حذف پنل، پایگاه دادهٔ <span class="ltr">/etc/x-ui</span> را نگه می‌دارد.</div></div></section>
+      ${xuiCredentialCard()}
+    </div>`;
+  }
+
   const nxProblems = (s) => ((s.status && s.status.services) || []).filter((v) => v.state !== "ok").length;
 
   function nxBody(x) {
@@ -3079,7 +3096,7 @@
         <div class="form-foot"><button type="button" class="btn primary" data-act="token-add">${I.plus(15)} ساختن توکن</button></div>
       </div></div>
       <div class="panel"><header><h2>وب‌هوک</h2><span class="aside">هر رویداد، به برنامه‌ی شما</span></header><div class="in stack">
-        <p class="help" style="margin:0">هر رویداد این سرور (بسته شدن پورت فروخته به‌خاطر حجم یا مدت، باز شدن دوباره، قطعی و سالم شدن تانل، رفتن به پشتیبان و…) به‌صورت JSON با POST به این آدرس فرستاده می‌شود، با امضای <span class="ltr">X-NeoTunnel-Signature: sha256=…</span> (HMAC-SHA256 بدنه با رمز زیر) تا گیرنده بداند از همین سرور آمده. اگر نرسد تا سه بار دیگر تلاش می‌شود.</p>
+        <p class="help" style="margin:0">هر رویداد این سرور (بسته شدن پورت فروخته به‌خاطر حجم یا مدت، باز شدن دوباره، قطعی و سالم شدن تانل، رفتن به پشتیبان و…) به‌صورت JSON با POST به این آدرس فرستاده می‌شود، با امضای <span class="ltr">X-SOPRTUN-Signature: sha256=…</span> (HMAC-SHA256 بدنه با رمز زیر) تا گیرنده بداند از همین سرور آمده. اگر نرسد تا سه بار دیگر تلاش می‌شود.</p>
         <div class="grid2"><div class="field"><label for="wh-url">آدرس</label><input id="wh-url" class="input ltr" data-bind="apid.url" value="${d.url}" placeholder="https://example.com/neotunnel"><span class="help">خالی: خاموش.</span></div>
           <div class="field"><label for="wh-secret">رمز امضا</label><div class="pf"><input id="wh-secret" class="input ltr sens" data-bind="apid.secret" value="${d.secret}" placeholder="حداقل ۱۶ کاراکتر"><button type="button" class="btn sm" data-act="wh-gen" title="یک رمز تصادفی">${I.dice(14)} تصادفی</button></div></div></div>
         <div class="form-foot"><button type="button" class="btn" data-act="wh-test">ارسال آزمایشی</button><button type="button" class="btn primary" data-act="wh-save">ذخیره</button></div>
@@ -4044,6 +4061,44 @@
     "cw-range"(el) { S.cw.range = el.dataset.range; drawModal(); },
     "update-ask"() { if (S.menu) closeMenu(true); openModal(updateView); },
     "update-check"() { S.upd = null; draw(); loadUpdate(true); },
+    "xui-refresh"() { loadXUI(true); },
+    "xui-install"() {
+      openModal(() => confirmView("نصب پنل Xray 2.8.1", html`سورس نسخهٔ ثابت ساخته و یک سرویس جداگانه نصب می‌شود. ابزارهای build به‌صورت موقت دانلود می‌شوند و پایگاه دادهٔ موجود تغییر نمی‌کند. ادامه می‌دهید؟`, "xui-install-go", {}, "ساخت و نصب", I.download));
+    },
+    async "xui-install-go"() {
+      closeModal(); S.xui.busy = "در حال آماده‌سازی ابزارها و ساخت پنل Xray 2.8.1"; S.xui.error = ""; draw();
+      try {
+        const r = await api("POST", "xui/install");
+        S.xui.status = r.status; S.xui.credentials = r.credentials || null; S.xui.busy = "";
+        toast(r.credentials ? "پنل نصب شد؛ اطلاعات ورود را ذخیره کنید" : "پنل به‌روز شد و تنظیمات قبلی حفظ شد");
+      } catch (e) { S.xui.busy = ""; S.xui.error = e.message; toast(e.message, "bad"); }
+      draw();
+    },
+    "xui-control"(el) {
+      const op = el.dataset.operation;
+      if (op === "start") { xuiControl(op); return; }
+      const label = op === "stop" ? "توقف" : "راه‌اندازی دوباره";
+      openModal(() => confirmView(`${label} پنل Xray`, `سرویس پنل Xray ${label} شود؟`, "xui-control-go", { operation: op }, label, I.power));
+    },
+    async "xui-control-go"(el) { closeModal(); await xuiControl(el.dataset.operation); },
+    async "xui-credentials"() {
+      openModal(() => confirmView("تغییر رمز پنل Xray", "نام کاربری و رمز فعلی پنل عوض می‌شوند. اطلاعات تازه فقط همین یک بار نمایش داده می‌شوند؛ ادامه می‌دهید؟", "xui-credentials-go", {}, "تغییر و نمایش", I.lock));
+    },
+    async "xui-credentials-go"() {
+      closeModal();
+      try { S.xui.credentials = await api("POST", "xui/credentials"); await loadXUI(true); toast("نام کاربری و رمز تازه ساخته شد؛ آن را ذخیره کنید"); }
+      catch (e) { toast(e.message, "bad"); }
+      draw();
+    },
+    "xui-uninstall"() {
+      openModal(() => confirmView("حذف پنل Xray", html`سرویس و فایل‌های اجرایی پنل حذف می‌شوند، اما پایگاه داده و تنظیمات در <span class="ltr">/etc/x-ui</span> باقی می‌مانند. ادامه می‌دهید؟`, "xui-uninstall-go", {}, "حذف پنل", I.trash));
+    },
+    async "xui-uninstall-go"() {
+      closeModal();
+      try { S.xui.status = await api("POST", "xui/uninstall"); S.xui.credentials = null; toast("پنل حذف شد؛ داده‌ها نگه داشته شدند"); }
+      catch (e) { toast(e.message, "bad"); }
+      draw();
+    },
     async "update-run"(el) {
       el.disabled = true;
       try {
@@ -4400,7 +4455,6 @@
     },
     "tg-add-report"() { S.td.reports.push({ every: "daily", at: "09:00", ports: "", system: true }); S.edit = true; draw(); },
     "tg-del-report"(el) { S.td.reports.splice(+el.dataset.i, 1); S.edit = true; draw(); },
-    "spot-hide"() { store("nt-ad-hide", String(Date.now() + AD_HIDE_H * 3600e3)); draw(); },
     async "guard-refresh"() { S.gd = null; S.edit = false; await loadGuard(); },
     async "guard-geo"() {
       S.gGeo = true; draw();
@@ -4470,11 +4524,15 @@
     },
   };
 
+  async function xuiControl(action) {
+    try { S.xui.status = await api("POST", "xui/action", { action }); toast(action === "start" ? "پنل Xray روشن شد" : action === "stop" ? "پنل Xray متوقف شد" : "پنل Xray دوباره راه‌اندازی شد"); }
+    catch (e) { toast(e.message, "bad"); }
+    draw();
+  }
+
   Object.assign(actions, nxActions, { "nx-reload"() { nxLoad(); } });
 
   document.addEventListener("click", (e) => {
-    const sp = e.target.closest("a[data-hl]");
-    if (sp) api("POST", "spot/open", { id: sp.dataset.hl, placement: sp.dataset.place }).catch(() => {});
     const el = e.target.closest("[data-act]");
     if (!el || el.type === "checkbox" || el.tagName === "DETAILS") return;
     const fn = actions[el.dataset.act];
@@ -4499,6 +4557,7 @@
     S.edit = false; S.drawer = null; S.defs = null;
     if (S.route === "settings") S.system = null;
     if (S.route === "neoexit") nxLoad();
+    if (S.route === "xui") loadXUI(true);
     draw(); window.scrollTo(0, 0);
     if (S.menu) closeMenu();
   });
@@ -4516,6 +4575,7 @@
     window.addEventListener("resize", () => { clearTimeout(resized); resized = setTimeout(() => { if (S.menu && window.innerWidth > 980) S.menu = S.menuLeaving = false; if (!S.modal && !S.edit) draw(); }, 150); });
     setInterval(() => { if (S.authed && !document.hidden) refreshTraffic(); }, 30000);
     setInterval(() => { if (S.authed && !document.hidden && S.route === "neoexit" && !S.paused) nxLoad(); }, 5000);
+    setInterval(() => { if (S.authed && !document.hidden && S.route === "xui" && !S.paused) loadXUI(true); }, 15000);
   }
   boot();
 })();

@@ -1,4 +1,4 @@
-// Package web is the NeoTunnel panel: an HTTPS JSON API plus an embedded
+// Package web is the SOPR TUN panel: an HTTPS JSON API plus an embedded
 // single-page UI, served by the daemon on its own port under a secret path.
 package web
 
@@ -167,7 +167,7 @@ func certificate(address string) (tls.Certificate, error) {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(time.Now().UnixNano()),
-		Subject:      pkix.Name{CommonName: "NeoTunnel panel", Organization: []string{"NeoTunnel"}},
+		Subject:      pkix.Name{CommonName: "SOPR TUN panel", Organization: []string{"SOPR TUN"}},
 		NotBefore:    time.Now().Add(-time.Hour),
 		NotAfter:     time.Now().AddDate(10, 0, 0),
 		KeyUsage:     x509.KeyUsageDigitalSignature,

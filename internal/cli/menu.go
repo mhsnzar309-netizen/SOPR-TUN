@@ -80,7 +80,7 @@ func menu() error {
 	(&session{t: t}).main()
 	t.cooked()
 	fmt.Print(clearScreen())
-	fmt.Println(dim("  NeoTunnel menu closed. Open it again with: ") + bold(instance.Current().Command))
+	fmt.Println(dim("  SOPR TUN menu closed. Open it again with: ") + bold(instance.Current().Command))
 	return nil
 }
 
@@ -110,7 +110,7 @@ func (s *session) header() string {
 	}
 	pad := func(s string, n int) string { return s + strings.Repeat(" ", max(1, n-len(s))) }
 	var b strings.Builder
-	b.WriteString("\n " + accent("◆ NeoTunnel") + " " + dim(version.Version) + "   " + dim(strings.TrimPrefix(version.Channel, "https://")) + "\n")
+	b.WriteString("\n " + accent("◆ SOPR TUN") + " " + dim(version.Version) + "   " + dim(strings.TrimPrefix(version.Channel, "https://")) + "\n")
 	b.WriteString(line + "\n")
 	self := shown(st.Label, st.Self)
 	b.WriteString(" " + dim("server ") + "  " + bold(self) + "  " + pad(st.Address, 22-utf8.RuneCountInString(self)) + dim("service ") + " " + svc + "\n")
@@ -173,8 +173,8 @@ func (s *session) main() {
 			{"NeoExit", "free exits for AI services, here and on the destination servers", false},
 			{"Web panel", "address, password, port", false},
 			{"System", "name & IP, network boost, re-apply, restart the service", false},
-			{"Update NeoTunnel", "install the latest release; tunnels and settings stay", false},
-			{"Uninstall NeoTunnel", "remove tunnels, rules, settings and the program", false},
+			{"Update SOPR TUN", "install the latest release; tunnels and settings stay", false},
+			{"Uninstall SOPR TUN", "remove tunnels, rules, settings and the program", false},
 		}
 		sel = s.choose("Main menu", items, sel)
 		if s.quit {
@@ -215,16 +215,16 @@ func (s *session) main() {
 
 // update installs the latest release over this one; settings are kept.
 func (s *session) update() {
-	if !s.t.confirm("Download and install the latest NeoTunnel release? (tunnels and settings are kept)", true) {
+	if !s.t.confirm("Download and install the latest SOPR TUN release? (tunnels and settings are kept)", true) {
 		return
 	}
-	s.page("Update NeoTunnel", func() error { return selfUpdate("") })
+	s.page("Update SOPR TUN", func() error { return selfUpdate("") })
 }
 
-// uninstall removes NeoTunnel after two questions; it reports whether the
+// uninstall removes SOPR TUN after two questions; it reports whether the
 // menu must close.
 func (s *session) uninstall() bool {
-	if !s.t.confirm(red("Remove NeoTunnel completely: tunnels, service and the program?"), false) {
+	if !s.t.confirm(red("Remove SOPR TUN completely: tunnels, service and the program?"), false) {
 		return false
 	}
 	keep := s.t.confirm("Keep the configuration and keys for a later reinstall?", false)
@@ -302,7 +302,7 @@ func (s *session) createTunnel(peer string) {
 			items = append(items, item{shown(p.Label, p.Name), p.Address + " · " + state, false})
 		}
 		items = append(items,
-			item{"New server", "NeoTunnel gets installed on it with one command", false},
+			item{"New server", "SOPR TUN gets installed on it with one command", false},
 			item{"Other device", "MikroTik or any router: only this side is created", false})
 		c := s.choose("Create a tunnel · step 1 of 6 · where should it go?", items, 0)
 		switch {
@@ -362,7 +362,7 @@ func (s *session) createTunnel(peer string) {
 	req.Mode = mode.Name
 	done = append(done, "kind         "+mode.Title)
 
-	// 3. Protection: kernel IPsec or a NeoObfs layer (both need NeoTunnel
+	// 3. Protection: kernel IPsec or a NeoObfs layer (both need SOPR TUN
 	// on the far end; encrypted kinds need neither).
 	d := st.D()
 	req.MTUProbe = d.MTUProbe
@@ -787,7 +787,7 @@ func (s *session) servers() {
 }
 
 func (s *session) addServer() {
-	s.form("Add a server", "   The next screen shows a command to run on that server; it installs\n   NeoTunnel there and connects it to this one.")
+	s.form("Add a server", "   The next screen shows a command to run on that server; it installs\n   SOPR TUN there and connects it to this one.")
 	st, _ := loadNode()
 	name, ok := s.t.input("Name (e.g. germany)", "", func(v string) error {
 		if err := manage.ValidNodeName(v); err != nil {
@@ -1050,7 +1050,7 @@ func (s *session) neoexit() {
 			case !x.Reachable:
 				state = "not reachable"
 			case x.Old:
-				state = "upgrade NeoTunnel there first"
+				state = "upgrade SOPR TUN there first"
 			case x.State == neoexit.StateRunning && x.Status != nil:
 				state = "running " + x.Status.Version
 			case x.State == neoexit.StateInstalled:
@@ -1293,7 +1293,7 @@ func (s *session) system() {
 			{"Network boost", "BBR, fq and larger buffers (persistent)", false},
 			{"Re-apply all tunnels now", "", false},
 			{"Restart the service", "", false},
-			{"Update NeoTunnel", "download and install the latest release", false},
+			{"Update SOPR TUN", "download and install the latest release", false},
 			{"Uninstall", "remove tunnels, service, settings and the program", false},
 		}
 		sel = s.choose("System", items, sel)

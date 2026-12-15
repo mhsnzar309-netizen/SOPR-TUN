@@ -15,8 +15,8 @@ const (
 	Repo       = "mhsnzar309-netizen/SOPR-TUN"
 	RepoURL    = "https://github.com/" + Repo
 	InstallURL = "https://raw.githubusercontent.com/" + Repo + "/main/install.sh"
-	// Channel is the Telegram channel for news and releases.
-	Channel = "https://t.me/neoaurora"
+	// Channel is where SOPR TUN publishes releases.
+	Channel = RepoURL + "/releases"
 )
 
 func Arch() string { return runtime.GOARCH }

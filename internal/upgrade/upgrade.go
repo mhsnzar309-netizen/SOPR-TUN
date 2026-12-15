@@ -67,7 +67,7 @@ func Watch(exe, want string) error {
 	in := instance.Current()
 	unit := in.Unit + "-upgrade-watch-" + strconv.FormatInt(time.Now().Unix(), 10)
 	args := []string{"--unit=" + unit, "--collect", "--quiet",
-		"--description=NeoTunnel: undo the upgrade to " + want + " if it doesn't come back", Previous(exe)}
+		"--description=SOPR TUN: undo the upgrade to " + want + " if it doesn't come back", Previous(exe)}
 	if in.Named() {
 		args = append(args, "--"+instance.Flag, in.Name)
 	}

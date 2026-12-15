@@ -70,7 +70,10 @@ func Post(ctx context.Context, w config.Webhook, p Payload) error {
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", "NeoTunnel-Webhook")
-	req.Header.Set("X-NeoTunnel-Signature", Sign(w.Secret, body))
+	signature := Sign(w.Secret, body)
+	req.Header.Set("X-SOPRTUN-Signature", signature)
+	// Keep the previous header as a compatibility alias for existing receivers.
+	req.Header.Set("X-NeoTunnel-Signature", signature)
 	resp, err := client.Do(req)
 	if err != nil {
 		return err

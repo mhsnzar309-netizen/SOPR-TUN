@@ -30,7 +30,7 @@ type Payload struct {
 	Peer        string           `json:"peer"` // name the master assigned
 	EnrollToken string           `json:"enroll,omitempty"`
 	Revision    uint64           `json:"rev"`
-	// Instance is the master's NeoTunnel instance ("" = the default); a
+	// Instance is the master's SOPR TUN instance ("" = the default); a
 	// peer only applies a key of its own instance.
 	Instance string           `json:"instance,omitempty"`
 	Tunnels  []config.Tunnel  `json:"tunnels,omitempty"`
@@ -192,9 +192,9 @@ func namesFit(st *config.State, p *Payload) error {
 
 func instanceName(n string) string {
 	if n == "" {
-		return "the default NeoTunnel instance"
+		return "the default SOPR TUN instance"
 	}
-	return "NeoTunnel instance " + n
+	return "SOPR TUN instance " + n
 }
 
 func commandFor(n string) string {

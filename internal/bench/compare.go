@@ -291,5 +291,5 @@ func (r *Runner) quickCheck(ctx context.Context, t target) (probe.LatencyResult,
 func (c Candidate) stream() bool { return c.Tunnels[len(c.Tunnels)-1].IsStream() }
 
 func errOldPeer(peer string) error {
-	return fmt.Errorf("%s runs an older NeoTunnel that can't test connection tunnels; update it first", peer)
+	return fmt.Errorf("%s runs an older SOPR TUN that can't test connection tunnels; update it first", peer)
 }

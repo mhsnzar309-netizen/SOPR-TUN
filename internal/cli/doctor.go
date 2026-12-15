@@ -20,7 +20,7 @@ func doctorCmd() *cobra.Command {
 	var fix bool
 	cmd := &cobra.Command{
 		Use:   "doctor",
-		Short: "Check the system and clean up anything NeoTunnel left behind",
+		Short: "Check the system and clean up anything SOPR TUN left behind",
 		Long: "Looks for leftover interfaces, IPsec state, routing rules and UDP\n" +
 			"ports that no current tunnel needs, and checks kernel modules and\n" +
 			"network tuning. With --fix it removes the leftovers.",
@@ -32,7 +32,7 @@ func doctorCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			title("NeoTunnel doctor")
+			title("SOPR TUN doctor")
 			ok, warn := 0, 0
 			show := func(fs []engine.Finding) {
 				for _, f := range fs {

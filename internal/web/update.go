@@ -207,7 +207,7 @@ func (u *updater) start(ctx context.Context) (Release, error) {
 	script := fmt.Sprintf("set -o pipefail; { date; curl -fsSL %s | bash -s -- --no-menu --version %s%s; } >%s 2>&1",
 		version.InstallURL, rel.Latest, InstanceArgs(), updateLog)
 	out, err := exec.Command("systemd-run", "--unit="+unit, "--collect", "--quiet",
-		"--description=NeoTunnel update to "+rel.Latest, "/bin/bash", "-c", script).CombinedOutput()
+		"--description=SOPR TUN update to "+rel.Latest, "/bin/bash", "-c", script).CombinedOutput()
 	if err != nil {
 		return rel, fmt.Errorf("به‌روزرسانی شروع نشد: %s", strings.TrimSpace(string(out)))
 	}

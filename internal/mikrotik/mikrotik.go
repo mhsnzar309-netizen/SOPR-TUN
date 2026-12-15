@@ -1,5 +1,5 @@
 // Package mikrotik writes the RouterOS v7 commands for the far end of a
-// tunnel that ends on a MikroTik router instead of a NeoTunnel server, so
+// tunnel that ends on a MikroTik router instead of a SOPR TUN server, so
 // the user can paste them into the router's terminal.
 package mikrotik
 
@@ -47,7 +47,7 @@ func Commands(st *config.State, name string) (string, error) {
 	}
 	far := bottom.Sides[1-me]
 	if far.Node != "" {
-		return "", fmt.Errorf("the far end of %s is the NeoTunnel server %s, which configures itself; MikroTik commands are for a router at a remote IP", name, far.Node)
+		return "", fmt.Errorf("the far end of %s is the SOPR TUN server %s, which configures itself; MikroTik commands are for a router at a remote IP", name, far.Node)
 	}
 	server := bottom.Sides[me].Endpoint
 	if server == "" {
@@ -86,13 +86,13 @@ func Commands(st *config.State, name string) (string, error) {
 	if top.Mode != "" {
 		title = top.Mode
 	}
-	w("# NeoTunnel %s (%s): RouterOS v7 commands for the router at %s", name, title, far.Endpoint)
-	w("# NeoTunnel server: %s", serverIP)
+	w("# SOPR TUN %s (%s): RouterOS v7 commands for the router at %s", name, title, far.Endpoint)
+	w("# SOPR TUN server: %s", serverIP)
 
 	for _, t := range stack {
 		s := spec[t.Name]
 		ifname := engine.Ifname(t.Name)
-		comment := fmt.Sprintf("comment=\"NeoTunnel %s\"", t.Name)
+		comment := fmt.Sprintf("comment=\"SOPR TUN %s\"", t.Name)
 		// The address the router dials, and its own address for a layer
 		// over another tunnel (both from the carrier's inner subnet).
 		remote, local := serverIP.String(), ""
@@ -136,7 +136,7 @@ func Commands(st *config.State, name string) (string, error) {
 			noKeepalive("ipipv6")
 		case config.KindEoIP:
 			if s.Port != 0 {
-				return "", fmt.Errorf("tunnel %s runs EoIP on UDP port %d, which only NeoTunnel speaks; remove the port for a MikroTik", t.Name, s.Port)
+				return "", fmt.Errorf("tunnel %s runs EoIP on UDP port %d, which only SOPR TUN speaks; remove the port for a MikroTik", t.Name, s.Port)
 			}
 			menu := "eoip"
 			if under6 {
@@ -149,7 +149,7 @@ func Commands(st *config.State, name string) (string, error) {
 			w("/interface vxlan vteps add interface=%s remote-ip=%s", ifname, remote)
 		case config.KindL2TPv3:
 			// Static (unmanaged) L2TPv3: both ends use one id for the
-			// tunnel and the session, as NeoTunnel does.
+			// tunnel and the session, as SOPR TUN does.
 			id := s.Key & 0x7fffffff
 			if id == 0 {
 				id = 1
@@ -158,7 +158,7 @@ func Commands(st *config.State, name string) (string, error) {
 			if s.Port != 0 {
 				proto = "l2tpv3-udp"
 				if s.Port != 1701 {
-					w("# RouterOS sends L2TPv3 over UDP on port 1701: give the tunnel port 1701 in NeoTunnel")
+					w("# RouterOS sends L2TPv3 over UDP on port 1701: give the tunnel port 1701 in SOPR TUN")
 				}
 			}
 			own := far.Endpoint
@@ -187,11 +187,11 @@ func Commands(st *config.State, name string) (string, error) {
 				}
 			}
 			if t.PeerKey != "" {
-				// The router keeps its own key; NeoTunnel was given its public key.
+				// The router keeps its own key; SOPR TUN was given its public key.
 				w("/interface wireguard add name=%s listen-port=%d mtu=%d %s", ifname, s.Port, s.MTU, comment)
 			} else {
-				// The router takes the key NeoTunnel expects of it, derived
-				// from the tunnel's secret like a NeoTunnel far end's: no
+				// The router takes the key SOPR TUN expects of it, derived
+				// from the tunnel's secret like a SOPR TUN far end's: no
 				// key to copy back.
 				priv, err := engine.WireGuardPrivateKey(t, 1-me)
 				if err != nil {
@@ -202,8 +202,8 @@ func Commands(st *config.State, name string) (string, error) {
 			w("/interface wireguard peers add interface=%s public-key=\"%s\" endpoint-address=%s endpoint-port=%d allowed-address=%s%s %s",
 				ifname, pub, remote, s.Port, strings.Join(allowed, ","), ka, comment)
 			if t.PeerKey != "" {
-				w("# NeoTunnel expects the router's public key %s;", t.PeerKey)
-				w("# if the router made a different one, give NeoTunnel this key as the peer key:")
+				w("# SOPR TUN expects the router's public key %s;", t.PeerKey)
+				w("# if the router made a different one, give SOPR TUN this key as the peer key:")
 				w(":put [/interface wireguard get %s public-key]", ifname)
 			}
 		case config.KindGRETAP, config.KindIP6GRETAP:
@@ -216,10 +216,10 @@ func Commands(st *config.State, name string) (string, error) {
 	for _, t := range stack {
 		ifname := engine.Ifname(t.Name)
 		if p, ok := config.Inner(t.Net4, 1-me); ok {
-			w("/ip address add address=%s interface=%s comment=\"NeoTunnel %s\"", p, ifname, t.Name)
+			w("/ip address add address=%s interface=%s comment=\"SOPR TUN %s\"", p, ifname, t.Name)
 		}
 		if p, ok := config.Inner(t.Net6, 1-me); ok {
-			w("/ipv6 address add address=%s interface=%s advertise=no comment=\"NeoTunnel %s\"", p, ifname, t.Name)
+			w("/ipv6 address add address=%s interface=%s advertise=no comment=\"SOPR TUN %s\"", p, ifname, t.Name)
 		}
 	}
 

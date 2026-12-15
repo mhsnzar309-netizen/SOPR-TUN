@@ -138,7 +138,7 @@ func restartIfRunning() {
 }
 
 func printCredentials(c web.Credentials) {
-	title("NeoTunnel panel")
+	title("SOPR TUN panel")
 	fmt.Printf("  %s  %s\n", dim("address "), bold(c.URL))
 	fmt.Printf("  %s  %s\n", dim("username"), bold(c.User))
 	if c.Password != "" {

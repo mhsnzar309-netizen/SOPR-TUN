@@ -12,7 +12,7 @@
 
 ```bash
 # نسخه‌ی نام‌دار neofast کنار نئوتانل پیش‌فرض
-curl -fsSL https://raw.githubusercontent.com/neoauroraproject/neotunnel/main/install.sh | sudo bash -s -- --instance neofast
+curl -fsSL https://raw.githubusercontent.com/mhsnzar309-netizen/SOPR-TUN/main/install.sh | sudo bash -s -- --instance neofast
 # با پورت پنل دلخواه و پیشوند اینترفیس دیگر
 ... | sudo bash -s -- --instance neofast --panel-port 2097 --ifprefix na-
 # نصب آفلاین

@@ -343,10 +343,10 @@ func (r *ForwardRequest) check(st *config.State) error {
 		return fmt.Errorf("%s is a connection tunnel: it carries relay and proxy forwards only (no inner address for nat)", t.Name)
 	}
 	if r.Mode == config.ForwardTransparent && t.Sides[1].Node == "" {
-		return fmt.Errorf("transparent forwarding needs NeoTunnel on the far end to route replies back")
+		return fmt.Errorf("transparent forwarding needs SOPR TUN on the far end to route replies back")
 	}
 	if r.Mode == config.ForwardRelay && t.Sides[1].Node == "" {
-		return fmt.Errorf("relay mode needs NeoTunnel on the far end to accept the connections")
+		return fmt.Errorf("relay mode needs SOPR TUN on the far end to accept the connections")
 	}
 	if r.Mode == config.ForwardSocks {
 		if err := checkSocks(r, *t); err != nil {
@@ -363,7 +363,7 @@ func (r *ForwardRequest) check(st *config.State) error {
 			return err
 		}
 	}
-	// A tunnel to another NeoTunnel server on one of the ports moves off
+	// A tunnel to another SOPR TUN server on one of the ports moves off
 	// it afterwards (afterForward); one to a router can't.
 	if err := routerPortHit(st, r.Proto, r.Ports); err != nil {
 		return err
@@ -416,20 +416,20 @@ func checkStreamBackup(st *config.State, r ForwardRequest, b config.Tunnel) erro
 	}
 	if far := farOf(st, b); far != "" {
 		if p, ok := st.Peer(far); ok && p.Paired() && !p.StreamFallback {
-			return fmt.Errorf("%s runs an older NeoTunnel that takes only relay forwards over a connection tunnel; update it first, or use relay mode", far)
+			return fmt.Errorf("%s runs an older SOPR TUN that takes only relay forwards over a connection tunnel; update it first, or use relay mode", far)
 		}
 	}
 	return checkOwnPorts(st, r, b)
 }
 
-// checkOwnPorts keeps a forward off the ports NeoTunnel itself listens on
+// checkOwnPorts keeps a forward off the ports SOPR TUN itself listens on
 // for its tunnel: the relay listener of either end, and a connection
 // tunnel's sessions on the side that listens. A forward to one of them on
 // the far end reaches that listener instead of the service there, and one
 // on this server's side can't listen.
 func checkOwnPorts(st *config.State, r ForwardRequest, t config.Tunnel) error {
 	if t.Sides[1].Node == "" {
-		return nil // nothing of NeoTunnel listens at a router's end
+		return nil // nothing of SOPR TUN listens at a router's end
 	}
 	me := 0
 	if st.IsSelf(t.Sides[1].Node) {
@@ -488,7 +488,7 @@ func checkPublic(st *config.State, mode string, t config.Tunnel) error {
 	return nil
 }
 
-// checkSocks checks a SOCKS/HTTP proxy: one port, NeoTunnel on the far end
+// checkSocks checks a SOCKS/HTTP proxy: one port, SOPR TUN on the far end
 // (its connections leave from there), and a password unless only programs
 // on this server can reach it.
 func checkSocks(r *ForwardRequest, t config.Tunnel) error {
@@ -496,7 +496,7 @@ func checkSocks(r *ForwardRequest, t config.Tunnel) error {
 		return fmt.Errorf("a proxy listens on one port")
 	}
 	if t.Sides[1].Node == "" {
-		return fmt.Errorf("a proxy needs NeoTunnel on the far end: its connections leave from there")
+		return fmt.Errorf("a proxy needs SOPR TUN on the far end: its connections leave from there")
 	}
 	if r.Listen != "" {
 		a, err := netip.ParseAddr(r.Listen)
@@ -537,7 +537,7 @@ func checkBackup(st *config.State, t config.Tunnel, backup string) error {
 }
 
 // farOf names the tunnel's far server: its node, or its address when it
-// doesn't run NeoTunnel.
+// doesn't run SOPR TUN.
 func farOf(st *config.State, t config.Tunnel) string {
 	me, _ := t.SideOf(st.Self)
 	if far := t.Sides[1-me]; far.Node != "" {
@@ -810,7 +810,7 @@ func portsFree(s *config.State, ports, proto, skipTunnel string) error {
 			}
 		}
 	}
-	// Another NeoTunnel instance on this server forwarding the port would
+	// Another SOPR TUN instance on this server forwarding the port would
 	// take its packets (or lose them to this one).
 	for _, o := range siblingStates() {
 		for _, f := range o.st.Forwards {
@@ -835,7 +835,7 @@ type sibling struct {
 	st   *config.State
 }
 
-// siblingStates are the other NeoTunnel instances on this server (none
+// siblingStates are the other SOPR TUN instances on this server (none
 // on a server with only the default instance), read-only.
 func siblingStates() []sibling {
 	var out []sibling
@@ -844,9 +844,9 @@ func siblingStates() []sibling {
 		if err != nil {
 			continue
 		}
-		what := "the default NeoTunnel (neotunnel)"
+		what := "the default SOPR TUN (neotunnel)"
 		if in.Named() {
-			what = "NeoTunnel instance " + in.Name + " (" + in.Command + ")"
+			what = "SOPR TUN instance " + in.Name + " (" + in.Command + ")"
 		}
 		out = append(out, sibling{what, st})
 	}

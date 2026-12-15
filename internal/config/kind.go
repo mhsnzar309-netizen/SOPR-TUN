@@ -53,7 +53,7 @@ type KindInfo struct {
 	Encrypted bool
 	// Userspace kinds are served by the daemon's own data plane.
 	Userspace bool
-	// Managed kinds need NeoTunnel on both ends (keys are derived from the
+	// Managed kinds need SOPR TUN on both ends (keys are derived from the
 	// tunnel's shared secret).
 	NeedsPeer bool
 	// Stream kinds are connection tunnels: no interface and no inner

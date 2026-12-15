@@ -69,9 +69,9 @@ func names() map[string]string {
 	return out
 }
 
-// The unit NeoTunnel always installed.
+// The unit SOPR TUN always installed.
 const oldUnit = `[Unit]
-Description=NeoTunnel tunnel manager
+Description=SOPR TUN tunnel manager
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
@@ -87,7 +87,7 @@ LimitNOFILE=1048576
 WantedBy=multi-user.target
 `
 
-// defaultNames are the literal names of NeoTunnel before instances.
+// defaultNames are the literal names of SOPR TUN before instances.
 var defaultNames = map[string]string{
 	"config.Dir":             "/etc/neotunnel",
 	"engine.IfPrefix":        "nt-",

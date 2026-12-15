@@ -1,4 +1,4 @@
-// Package service installs NeoTunnel as a systemd service.
+// Package service installs SOPR TUN as a systemd service.
 package service
 
 import (
@@ -19,7 +19,7 @@ var (
 )
 
 const unit = `[Unit]
-Description=NeoTunnel tunnel manager
+Description=SOPR TUN tunnel manager
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0
@@ -38,7 +38,7 @@ WantedBy=multi-user.target
 // namedUnit is a named instance's unit: the same service, started with
 // its --instance and logging under its own name.
 const namedUnit = `[Unit]
-Description=NeoTunnel tunnel manager (instance %[1]s)
+Description=SOPR TUN tunnel manager (instance %[1]s)
 After=network-online.target
 Wants=network-online.target
 StartLimitIntervalSec=0

@@ -189,7 +189,7 @@ type Panel struct {
 }
 
 // Webhook posts each event as JSON to URL, signed with Secret (HMAC-SHA256
-// of the body, in the X-NeoTunnel-Signature header as "sha256=<hex>").
+// of the body, in the X-SOPRTUN-Signature header as "sha256=<hex>").
 type Webhook struct {
 	URL    string `json:"url"`
 	Secret string `json:"secret"`

@@ -40,13 +40,13 @@ func cobraRoot() *cobra.Command {
 	// The instance was picked before anything ran (package instance reads
 	// the command line itself); the flag is here for --help and parsing.
 	root.PersistentFlags().String(instance.Flag, instance.Current().Name,
-		"run as this NeoTunnel instance (also "+instance.Env+"); empty = the default instance")
+		"run as this SOPR TUN instance (also "+instance.Env+"); empty = the default instance")
 	root.AddCommand(instanceCmd())
 	root.AddCommand(
 		versionCmd(), daemonCmd(), setupCmd(), installCmd(), updateCmd(), uninstallCmd(), nodeCmd(), panelCmd(),
 		peerCmd(), masterCmd(), exitCmd(), tunnelCmd(), forwardCmd(), poolCmd(), quickCmd(),
 		applyCmd(), downCmd(), statusCmd(), trafficCmd(), testCmd(), benchCmd(), boostCmd(), mtuCmd(), doctorCmd(), guardCmd(),
-		historyCmd(), rollbackCmd(), mtrCmd(), upgradeWatchCmd(),
+		historyCmd(), rollbackCmd(), mtrCmd(), upgradeWatchCmd(), xuiCmd(),
 	)
 	return root
 }
@@ -103,7 +103,7 @@ func printSetup(peer string, s fleet.Setup) {
 		fmt.Println()
 		fmt.Println(s.GitHub)
 		fmt.Println()
-		fmt.Println(accent("  2) ") + "NeoTunnel already installed there? Only connect:")
+		fmt.Println(accent("  2) ") + "SOPR TUN already installed there? Only connect:")
 	} else {
 		fmt.Println("  " + where + " is connected; changes reach it automatically.")
 		fmt.Println("  If it was offline, run this on it to apply everything at once:")

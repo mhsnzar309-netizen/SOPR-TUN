@@ -40,10 +40,10 @@ func TestTunnel(ctx context.Context, id *identity.Identity, st *config.State, na
 	}
 	if t.IsStream() {
 		if !p.StreamTests {
-			return res, fmt.Errorf("%s runs an older NeoTunnel that can't take speed tests over connection tunnels; update it first", p.Name)
+			return res, fmt.Errorf("%s runs an older SOPR TUN that can't take speed tests over connection tunnels; update it first", p.Name)
 		}
 		if !engine.InDaemon() {
-			return res, fmt.Errorf("tunnel %s is a connection tunnel: its sessions run inside the NeoTunnel service, so test it from the panel", name)
+			return res, fmt.Errorf("tunnel %s is a connection tunnel: its sessions run inside the SOPR TUN service, so test it from the panel", name)
 		}
 	}
 	r := &Runner{ID: id, State: st, Peer: *p, Opts: o, Progress: progress}
